@@ -460,10 +460,15 @@
   list-style: none;
 }
 
+// Each card spans five rows of the grid (top, verb, title, text, tags) and shares
+// them with its neighbours, so titles, texts and tags start at the same height.
 .formatCard {
   position: relative;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  align-content: start;
   overflow: hidden;
   padding: 2rem 1.75rem 1.75rem;
   border: 1px solid var(--about-border);
@@ -531,13 +536,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  margin: auto 0 0;
+  align-self: start;
+  margin: 0;
   padding: 1.25rem 0 0;
   list-style: none;
 
   li {
     margin: 0;
-    padding: 0.3rem 0.75rem;
+    padding: 0.3rem 0.6rem;
     border: 1px solid var(--about-border);
     border-radius: 5px;
     background: var(--ifm-background-color);
@@ -639,6 +645,11 @@
   .intro,
   .formats {
     grid-template-columns: 1fr;
+  }
+
+  .formatCard {
+    grid-row: auto;
+    grid-template-rows: none;
   }
 
   .introBody {

@@ -84,7 +84,7 @@ export const acceleratorEventFormats = [
     verb: "Build",
     title: "Hackathons",
     description: "International, hands-on working days on real challenges of the Tractus-X software, held around the world.",
-    highlights: ["Around the world", "Hands-on", "Real challenges"],
+    highlights: ["Worldwide", "Hands-on", "Software"],
   },
   {
     id: "thinkathons",
@@ -92,7 +92,7 @@ export const acceleratorEventFormats = [
     verb: "Think",
     title: "Thinkathons",
     description: "International sessions, held around the world, to think through strategy, architecture and open questions together.",
-    highlights: ["Around the world", "Strategy", "Architecture"],
+    highlights: ["Worldwide", "Strategy", "Architecture"],
   },
   {
     id: "community-days",
