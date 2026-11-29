@@ -325,6 +325,43 @@ function renderProgress({ step, failed = false, headSha, links = {}, result }) {
   return lines.join('\n');
 }
 
+// The images in status comments are files of the live website, so a new one
+// is only online once the website has been deployed after the merge. GitHub
+// shows a broken image ("?") for a file that is not online, not its alt text.
+// So before a comment is written, every image of the website that is not
+// online is replaced by its alt text, the same thing as an emoji. A file that
+// is online is remembered for the run; one that is not is checked again after
+// a minute, so a long build picks it up once the website is deployed.
+const imageChecks = new Map();
+async function imageOnline(url) {
+  const known = imageChecks.get(url);
+  if (known && (known.online || Date.now() - known.at < 60000)) {
+    return known.online;
+  }
+  let online = false;
+  try {
+    const response = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(5000) });
+    online = response.ok && (response.headers.get('content-type') || '').startsWith('image/');
+  } catch {
+    online = false;
+  }
+  imageChecks.set(url, { online, at: Date.now() });
+  return online;
+}
+async function withImageFallback(body) {
+  const text = String(body);
+  const images = [...text.matchAll(/<img\b[^>]*>/g)]
+    .map(([tag]) => ({ tag, src: tag.match(/\bsrc="([^"]*)"/)?.[1], alt: tag.match(/\balt="([^"]*)"/)?.[1] }))
+    .filter(({ src, alt }) => src?.startsWith(`${SITE}/`) && alt !== undefined);
+  let result = text;
+  for (const { tag, src, alt } of images) {
+    if (!(await imageOnline(src))) {
+      result = result.split(tag).join(alt);
+    }
+  }
+  return result;
+}
+
 // Rebuilds a status comment with new content, keeping its marker, the quoted
 // command and the footer. pending marks a status that waits for the deployment.
 function statusBody(previous, content, pending) {
@@ -355,7 +392,8 @@ async function updateStatusComments({ github, context, core, prNumber, statusId,
   const { owner, repo } = context.repo;
   const targets = await waitingStatusComments({ github, owner, repo, prNumber, statusId });
   for (const status of targets) {
-    await github.rest.issues.updateComment({ owner, repo, comment_id: status.id, body: statusBody(status.body, content, !reaction) });
+    const body = await withImageFallback(statusBody(status.body, content, !reaction));
+    await github.rest.issues.updateComment({ owner, repo, comment_id: status.id, body });
     if (reaction || pendingReaction) {
       try {
         await github.rest.reactions.createForIssueComment({
@@ -372,5 +410,5 @@ async function updateStatusComments({ github, context, core, prNumber, statusId,
 
 module.exports = {
   MARKER, LABEL, render, update, syncLabel, numbers, readChangedPages, parsePreviews, notifyReplaced, notifyEvicted,
-  PENDING_MARKER, renderProgress, statusBody, updateStatusComments,
+  PENDING_MARKER, renderProgress, statusBody, updateStatusComments, withImageFallback,
 };

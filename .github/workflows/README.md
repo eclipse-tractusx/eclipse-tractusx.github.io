@@ -185,6 +185,10 @@ the preview, result. The command sets the first steps, "Deploy pull request prev
 and after it pushed. The build itself runs without write access, so it cannot report finer progress; its step shows 🔄
 for its 3 to 5 minutes. A failed step shows ❌ and 🟥.
 
+The progress bar and the spinner are images of the website (`static/img/preview/`). Before a status comment is
+written, each of them is checked; one that is not online yet, for example right after the pull request that adds it was
+merged and before the website is deployed, is written as its emoji instead, so GitHub never shows a broken image.
+
 When the build and the deployment have finished, the result is written into the same status comment, and the `/preview`
 comment gets 🎉 or 👎:
 
