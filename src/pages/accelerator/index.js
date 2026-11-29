@@ -250,11 +250,11 @@ const goalIcons = {
 
 /**
  * The six goals as tabs: the list on the left, the selected goal in a large
- * panel on the right. On wide screens the next goal comes up every few
- * seconds while the section is in view; pointing at the goals or focusing
- * them holds the current one. A goal is chosen by clicking it or with the
- * arrow keys. With reduced motion, or on narrow screens where the list is an
- * accordion, nothing changes on its own.
+ * panel on the right. On wide screens the goals cycle on their own, over and
+ * over, while the section is in view. Picking a goal (click or arrow keys)
+ * stops the cycle; clicking anywhere else, or moving the keyboard focus out
+ * of the goals, starts it again. With reduced motion,
+ * or on narrow screens where the list is an accordion, nothing cycles.
  */
 // How long each goal stays before the next one comes up.
 const GOAL_INTERVAL_MS = 3500;
@@ -265,7 +265,7 @@ function GoalExplorer({ goals }) {
   const [active, setActive] = useState(0);
   const [auto, setAuto] = useState(false);
   const [inView, setInView] = useState(false);
-  const [hold, setHold] = useState(false);
+  const [stopped, setStopped] = useState(false);
 
   useEffect(() => {
     const element = ref.current;
@@ -284,8 +284,18 @@ function GoalExplorer({ goals }) {
     };
   }, []);
 
-  // Move on to the next goal after a while; any change of goal restarts the wait.
-  const running = auto && inView && !hold;
+  // A click outside the goals lets the cycle continue.
+  useEffect(() => {
+    if (!stopped) return undefined;
+    const onPointerDown = (event) => {
+      if (!ref.current?.contains(event.target)) setStopped(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [stopped]);
+
+  // Move on to the next goal after a while, round and round, until someone picks one.
+  const running = auto && inView && !stopped;
   useEffect(() => {
     if (!running) return undefined;
     const timer = window.setTimeout(() => setActive((current) => (current + 1) % goals.length), GOAL_INTERVAL_MS);
@@ -293,6 +303,7 @@ function GoalExplorer({ goals }) {
   }, [running, active, goals.length]);
 
   const select = (index, focus = false) => {
+    setStopped(true);
     const next = (index + goals.length) % goals.length;
     setActive(next);
     if (focus) tabRefs.current[next]?.focus();
@@ -320,11 +331,8 @@ function GoalExplorer({ goals }) {
     <div
       ref={ref}
       className={styles.goalExplorer}
-      onMouseEnter={() => setHold(true)}
-      onMouseLeave={() => setHold(false)}
-      onFocus={() => setHold(true)}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setHold(false);
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setStopped(false);
       }}
     >
       <div role="tablist" aria-label="Goals" aria-orientation="vertical" className={styles.goalTabs} onKeyDown={onKeyDown}>
