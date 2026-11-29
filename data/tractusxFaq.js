@@ -307,7 +307,7 @@ export const faqCategories = [
         id: 'accelerator-replace-tractus-x',
         question: 'Will the Accelerator replace Eclipse Tractus-X or be developed in parallel?',
         answer: [
-          'No. The Accelerator works in the community, for the community. It supports the current developers, companies adopting Tractus-X, new dataspaces starting their journey and open-source projects that want to join, so that everyone builds on the same Eclipse Tractus-X.',
+          'No. The Accelerator works in the community, for the community. It supports the current developers, companies adopting Tractus-X, new dataspaces starting their journey and anyone else willing to collaborate, so that everyone builds on the same Eclipse Tractus-X.',
         ],
       },
       {
@@ -330,7 +330,7 @@ export const faqCategories = [
         id: 'accelerator-who-for',
         question: 'Who is the Accelerator for?',
         answer: [
-          'For open-source projects that want to join Eclipse Tractus-X or grow inside it, for developers at any stage, and for companies, institutions and dataspace initiatives, including those beyond Catena-X, that want to use Tractus-X and shape it with the community.',
+          'For anyone willing to collaborate on Eclipse Tractus-X: developers at any stage, companies and institutions that use or adopt Tractus-X, and dataspace initiatives, including those beyond Catena-X, that want to shape it with the community.',
         ],
       },
       {
