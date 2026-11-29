@@ -43,6 +43,10 @@ import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
 import PodcastsOutlinedIcon from '@mui/icons-material/PodcastsOutlined';
 import RecordVoiceOverOutlinedIcon from '@mui/icons-material/RecordVoiceOverOutlined';
 import VideoLibraryOutlinedIcon from '@mui/icons-material/VideoLibraryOutlined';
+import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined';
+import PublicOutlinedIcon from '@mui/icons-material/PublicOutlined';
+import HubOutlinedIcon from '@mui/icons-material/HubOutlined';
+import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
 import { tractusxOrganizations } from '@site/data/tractusxOrganizations';
 import { faqCategories } from '@site/data/tractusxFaq';
 import FaqAccordion from '@site/src/components/FaqAccordion';
@@ -190,6 +194,144 @@ function CountUp({ value, decimals = 0, prefix = '', suffix = '' }) {
 }
 
 /** How far the program period has run, as a bar from the first to the last year. */
+/**
+ * The join steps play in order once the list scrolls into view: marker and
+ * text of step 1, then the line to step 2, then step 2, and so on. Without
+ * JavaScript, or with reduced motion, everything is simply shown.
+ */
+function JoinSteps({ steps }) {
+  const ref = useRef(null);
+  const [state, setState] = useState('static');
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || prefersReducedMotion() || typeof IntersectionObserver === 'undefined') return undefined;
+    setState('armed');
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setState('play');
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.35 },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const stateClass = { armed: styles.stepsArmed, play: styles.stepsPlay }[state] || '';
+
+  return (
+    <ol ref={ref} className={`${styles.steps} ${stateClass}`}>
+      {steps.map(({ title, text, link }, index) => (
+        <li key={title} style={{ '--i': index }}>
+          <span className={styles.stepMarker} aria-hidden="true">
+            {index + 1}
+          </span>
+          <h3>{title}</h3>
+          <p>{text}</p>
+          <Link to={link.to}>{link.label} →</Link>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+// Icons of the six goals, keyed by `icon` in acceleratorFocusAreas.
+const goalIcons = {
+  financing: SavingsOutlinedIcon,
+  docs: ArticleOutlinedIcon,
+  community: PublicOutlinedIcon,
+  dataspaces: HubOutlinedIcon,
+  strategy: InsightsOutlinedIcon,
+  events: Diversity3OutlinedIcon,
+};
+
+/**
+ * The six goals as tabs: the list on the left, the selected goal in a large
+ * panel on the right. A goal is selected by pointing at it, clicking it or
+ * with the arrow keys; nothing changes on its own. On narrow screens the list
+ * becomes an accordion.
+ */
+function GoalExplorer({ goals }) {
+  const tabRefs = useRef([]);
+  const [active, setActive] = useState(0);
+
+  const select = (index, focus = false) => {
+    const next = (index + goals.length) % goals.length;
+    setActive(next);
+    if (focus) tabRefs.current[next]?.focus();
+  };
+
+  const onKeyDown = (event) => {
+    const moves = {
+      ArrowDown: active + 1,
+      ArrowRight: active + 1,
+      ArrowUp: active - 1,
+      ArrowLeft: active - 1,
+      Home: 0,
+      End: goals.length - 1,
+    };
+    if (event.key in moves) {
+      event.preventDefault();
+      select(moves[event.key], true);
+    }
+  };
+
+  const goal = goals[active];
+  const Icon = goalIcons[goal.icon] || RocketLaunchOutlinedIcon;
+
+  return (
+    <div className={styles.goalExplorer}>
+      <div role="tablist" aria-label="Goals" aria-orientation="vertical" className={styles.goalTabs} onKeyDown={onKeyDown}>
+        {goals.map(({ id, title, description }, index) => {
+          const selected = index === active;
+          return (
+            <button
+              key={id}
+              ref={(element) => {
+                tabRefs.current[index] = element;
+              }}
+              type="button"
+              role="tab"
+              id={`goal-tab-${id}`}
+              aria-selected={selected}
+              aria-controls="goal-panel"
+              tabIndex={selected ? 0 : -1}
+              className={`${styles.goalTab} ${selected ? styles.goalTabActive : ''}`}
+              onClick={() => select(index)}
+              onMouseEnter={() => select(index)}
+            >
+              <span className={styles.goalTabNumber}>0{index + 1}</span>
+              <span className={styles.goalTabTitle}>{title}</span>
+              <span className={styles.goalTabText}>{description}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div id="goal-panel" role="tabpanel" aria-labelledby={`goal-tab-${goal.id}`} className={styles.goalPanel}>
+        <div key={goal.id} className={styles.goalPanelInner}>
+          <div className={styles.goalPanelTop}>
+            <span className={styles.goalIcon}>
+              <Icon aria-hidden="true" />
+            </span>
+            <span className={styles.goalBigNumber} aria-hidden="true">
+              0{active + 1}
+            </span>
+          </div>
+          <h3>{goal.title}</h3>
+          <p>{goal.description}</p>
+          <p className={styles.goalCount}>
+            Goal {active + 1} of {goals.length}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ProgramTimeline() {
   const [firstYear, lastYear] = acceleratorPeriod.split('-').map((year) => Number(year.trim()));
   const [now, setNow] = useState(null);
@@ -511,15 +653,7 @@ export default function AcceleratorPage() {
             title="Six goals for the community"
             intro="Together, they make Eclipse Tractus-X easier to fund, to join and to build on."
           >
-            <ol className={styles.goals}>
-              {acceleratorFocusAreas.map(({ id, title, description }, index) => (
-                <li key={id} className={styles.reveal}>
-                  <span className={styles.goalNumber}>0{index + 1}</span>
-                  <h3>{title}</h3>
-                  <p>{description}</p>
-                </li>
-              ))}
-            </ol>
+            <GoalExplorer goals={acceleratorFocusAreas} />
           </Section>
 
           <Section
@@ -545,24 +679,13 @@ export default function AcceleratorPage() {
             title="Your way into the community"
             intro="No invitation needed. Four steps, all through the community's open channels."
           >
-            <ol className={styles.steps}>
-              {joinSteps.map(({ title, text, link }, index) => (
-                <li key={title} className={styles.reveal}>
-                  <span className={styles.stepMarker} aria-hidden="true">
-                    {index + 1}
-                  </span>
-                  <h3>{title}</h3>
-                  <p>{text}</p>
-                  <Link to={link.to}>{link.label} →</Link>
-                </li>
-              ))}
-            </ol>
+            <JoinSteps steps={joinSteps} />
           </Section>
 
           <Section
             id="events"
             eyebrow="Events"
-            title="Meet, think and build together"
+            title="Build, think and collaborate together"
             intro="The Accelerator organizes events that bring the community together more often, in three formats."
           >
             <ul className={styles.formats}>

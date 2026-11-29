@@ -75,7 +75,7 @@ export const acceleratorFocusAreas = [
 ];
 
 // Formats of the Accelerator's events, shown in the events section. `verb` ties each
-// format to the section title "Meet, think and build together"; `highlights` are
+// format to the section title "Build, think and collaborate together"; `highlights` are
 // short tags taken from the description.
 export const acceleratorEventFormats = [
   {
@@ -97,7 +97,7 @@ export const acceleratorEventFormats = [
   {
     id: "community-days",
     icon: "meet",
-    verb: "Meet",
+    verb: "Collaborate",
     title: "Community Days",
     description: "The flagship event of the community: talks, workshops and exchange over two days.",
     highlights: ["Talks", "Workshops", "Two days"],
