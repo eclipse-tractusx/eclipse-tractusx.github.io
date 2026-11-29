@@ -39,7 +39,7 @@ export default function AcceleratorTeaser() {
         <header className={styles.header}>
           <p className={styles.eyebrow}>Tractus-X Accelerator · {acceleratorPeriod.replace(" - ", " – ")}</p>
           <h2 id="accelerator-teaser-title" className={styles.title}>
-            Your way into the community
+            Accelerating the Tractus-X community
           </h2>
         </header>
         <div className={styles.card}>

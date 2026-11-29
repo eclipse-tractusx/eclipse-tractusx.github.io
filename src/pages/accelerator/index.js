@@ -99,13 +99,58 @@ const comingSoon = [
   },
 ];
 
-// Speed streaks in the hero: fixed pseudo-random positions, so server and client render the same.
-const streaks = Array.from({ length: 14 }, (_, i) => ({
-  top: `${(i * 37 + 11) % 100}%`,
-  width: `${14 + ((i * 13) % 24)}%`,
-  duration: `${2.4 + ((i * 7) % 10) / 3}s`,
-  delay: `${-((i * 0.83) % 4).toFixed(2)}s`,
-}));
+/** Line illustration for an event format: a code window, an idea network or people meeting. */
+function FormatGraphic({ icon }) {
+  if (icon === 'build') {
+    return (
+      <svg className={styles.formatGraphic} viewBox="0 0 120 84" aria-hidden="true">
+        <rect x="4" y="4" width="112" height="76" rx="8" />
+        <line x1="4" y1="18" x2="116" y2="18" />
+        <circle className={styles.graphicDot} cx="12" cy="11" r="2" />
+        <circle className={styles.graphicDot} cx="19" cy="11" r="2" />
+        <circle className={styles.graphicDot} cx="26" cy="11" r="2" />
+        <path d="M22 34 l-8 8 8 8 M42 34 l8 8 -8 8 M35 31 l-6 22" />
+        <line className={styles.codeLine} x1="60" y1="34" x2="102" y2="34" />
+        <line className={styles.codeLine} x1="60" y1="43" x2="92" y2="43" />
+        <line className={styles.codeLine} x1="60" y1="52" x2="106" y2="52" />
+        <line className={styles.codeLine} x1="14" y1="66" x2="66" y2="66" />
+        <rect className={styles.cursor} x="70" y="61" width="5" height="10" rx="1" />
+      </svg>
+    );
+  }
+  if (icon === 'think') {
+    const center = [60, 42];
+    const nodes = [[16, 14], [60, 6], [104, 16], [110, 60], [70, 78], [18, 70]];
+    return (
+      <svg className={styles.formatGraphic} viewBox="0 0 120 84" aria-hidden="true">
+        {nodes.map(([x, y], index) => (
+          <line key={`c${index}`} className={styles.flow} x1={center[0]} y1={center[1]} x2={x} y2={y} />
+        ))}
+        {nodes.map(([x, y], index) => {
+          const [nx, ny] = nodes[(index + 1) % nodes.length];
+          return <line key={`r${index}`} className={styles.faint} x1={x} y1={y} x2={nx} y2={ny} />;
+        })}
+        {nodes.map(([x, y], index) => (
+          <circle key={`n${index}`} className={styles.graphicNode} cx={x} cy={y} r="4" />
+        ))}
+        <circle className={styles.pulse} cx={center[0]} cy={center[1]} r="9" />
+        <circle className={styles.graphicDot} cx={center[0]} cy={center[1]} r="5" />
+      </svg>
+    );
+  }
+  return (
+    <svg className={styles.formatGraphic} viewBox="0 0 120 84" aria-hidden="true">
+      <g className={styles.orbit}>
+        <circle className={styles.meetCircle} cx="46" cy="34" r="24" />
+        <circle className={styles.meetCircle} cx="74" cy="34" r="24" />
+        <circle className={styles.meetCircle} cx="60" cy="56" r="24" />
+      </g>
+      <circle className={styles.graphicDot} cx="40" cy="28" r="3" />
+      <circle className={styles.graphicDot} cx="80" cy="28" r="3" />
+      <circle className={styles.graphicDot} cx="60" cy="64" r="3" />
+    </svg>
+  );
+}
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -396,19 +441,6 @@ export default function AcceleratorPage() {
           }}
           className={heroStyles.hero_bg}
         />
-        <div className={styles.streaks} aria-hidden="true">
-          {streaks.map((streak, index) => (
-            <span
-              key={index}
-              style={{
-                '--streak-top': streak.top,
-                '--streak-width': streak.width,
-                '--streak-duration': streak.duration,
-                '--streak-delay': streak.delay,
-              }}
-            />
-          ))}
-        </div>
         <div className={`${heroStyles.container} ${styles.heroContainer}`}>
           <div className={styles.heroLogo}>
             <ThemedImage alt="" aria-hidden="true" sources={{ light: lightLogo, dark: darkLogo }} />
@@ -534,7 +566,7 @@ export default function AcceleratorPage() {
             intro="The Accelerator organizes events that bring the community together more often, in three formats."
           >
             <ul className={styles.formats}>
-              {acceleratorEventFormats.map(({ id, icon, verb, title, description, highlights }, index) => {
+              {acceleratorEventFormats.map(({ id, icon, verb, title, description, highlights }) => {
                 const Icon = formatIcons[icon];
                 return (
                   <li key={id} className={`${styles.formatCard} ${styles.reveal}`}>
@@ -542,9 +574,7 @@ export default function AcceleratorPage() {
                       <span className={styles.formatIcon}>
                         <Icon aria-hidden="true" />
                       </span>
-                      <span className={styles.formatIndex} aria-hidden="true">
-                        0{index + 1}
-                      </span>
+                      <FormatGraphic icon={icon} />
                     </div>
                     <p className={styles.formatVerb} aria-hidden="true">
                       {verb}

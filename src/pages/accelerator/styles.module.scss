@@ -109,47 +109,6 @@
 
 /* Hero ------------------------------------------------------------------- */
 
-// Light streaks that race across the hero.
-.streaks {
-  --streak-color: #925200;
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-  opacity: 0.45;
-  mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
-
-  :global([data-theme='dark']) & {
-    --streak-color: #ffba56;
-    opacity: 0.55;
-  }
-
-  span {
-    position: absolute;
-    top: var(--streak-top);
-    left: 0;
-    width: var(--streak-width);
-    height: 1px;
-    border-radius: 1px;
-    background: linear-gradient(90deg, transparent, var(--streak-color));
-    animation: streak var(--streak-duration) linear var(--streak-delay) infinite;
-  }
-
-  span:nth-child(3n) {
-    height: 2px;
-  }
-}
-
-@keyframes streak {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(100vw);
-  }
-}
-
 .heroContainer {
   --about-orange: #925200;
 
@@ -483,12 +442,19 @@
   color: var(--about-orange);
 }
 
-/* How to join: connected steps ------------------------------------------- */
+/* How to join: timeline ---------------------------------------------------- */
+// Numbered markers joined by a line. Each segment runs from the edge of one
+// marker to the edge of the next; a grey track sits underneath and an orange
+// fill draws over it as the step scrolls into view.
 
 .steps {
+  --marker: 2.5rem;
+  --gap: 2rem;
+  --line-inset: 0.75rem;
+
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 2rem;
+  gap: var(--gap);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -499,15 +465,23 @@
     flex-direction: column;
     margin: 0;
 
-    // Line from this step's marker to the next one.
-    &:not(:last-child)::before {
+    &:not(:last-child)::before,
+    &:not(:last-child)::after {
       content: '';
       position: absolute;
-      top: 1.125rem;
-      left: 2.75rem;
-      right: -1.5rem;
+      top: calc(var(--marker) / 2 - 1px);
+      left: calc(var(--marker) + var(--line-inset));
+      right: calc(var(--line-inset) - var(--gap));
       height: 2px;
-      background: linear-gradient(90deg, var(--about-orange), var(--about-border));
+      border-radius: 1px;
+    }
+
+    &::before {
+      background: var(--about-border);
+    }
+
+    &::after {
+      background: var(--about-orange);
       transform-origin: left;
     }
   }
@@ -530,16 +504,18 @@
 }
 
 .stepMarker {
-  display: inline-grid;
+  display: grid;
   place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: var(--marker);
+  height: var(--marker);
   margin-bottom: 1.5rem;
-  border: 1.5px solid var(--about-orange);
+  border: 2px solid var(--about-orange);
   border-radius: 50%;
+  background: color-mix(in srgb, var(--about-orange) 12%, var(--about-surface));
   color: var(--about-orange);
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Events: Build, Think, Meet --------------------------------------------- */
@@ -614,11 +590,96 @@
   }
 }
 
-.formatIndex {
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--about-muted);
+// Line illustration in the top right of each event card.
+.formatGraphic {
+  width: 120px;
+  height: 84px;
+  fill: none;
+  stroke: var(--about-orange);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.75;
+  transition: opacity 0.3s ease;
+}
+
+.formatCard:hover .formatGraphic {
+  opacity: 1;
+}
+
+.graphicDot {
+  fill: var(--about-orange);
+  stroke: none;
+}
+
+.graphicNode {
+  fill: var(--about-surface);
+}
+
+.faint {
+  opacity: 0.35;
+}
+
+.codeLine {
+  opacity: 0.6;
+}
+
+// Build: a blinking cursor.
+.cursor {
+  fill: var(--about-orange);
+  stroke: none;
+  animation: blink 1.1s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+// Think: ideas flow from the centre and the centre pulses.
+.flow {
+  stroke-dasharray: 3 5;
+  animation: flow 1.6s linear infinite;
+}
+
+@keyframes flow {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+.pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulse 2.4s ease-out infinite;
+}
+
+@keyframes pulse {
+  from {
+    opacity: 0.9;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+// Meet: three circles that drift together.
+.meetCircle {
+  fill: color-mix(in srgb, var(--about-orange) 8%, transparent);
+}
+
+.orbit {
+  transform-origin: 60px 42px;
+  animation: orbit 14s linear infinite;
+}
+
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .formatCard .formatVerb {
@@ -795,7 +856,7 @@
 
 /* Scroll motion ------------------------------------------------------------ */
 // Where the browser supports scroll-driven animations, items slide in as they
-// scroll into view and the lines between the join steps draw themselves.
+// scroll into view and the timeline of the join steps draws itself.
 // Elsewhere everything is simply shown.
 
 @keyframes rushIn {
@@ -820,6 +881,15 @@
   }
 }
 
+@keyframes drawLineDown {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .reveal {
@@ -828,7 +898,7 @@
       animation-range: entry 0% entry 70%;
     }
 
-    .steps li:not(:last-child)::before {
+    .steps li:not(:last-child)::after {
       animation: drawLine linear both;
       animation-timeline: view();
       animation-range: entry 60% cover 45%;
@@ -895,10 +965,16 @@
     transform: none;
   }
 
-  .streaks,
   .wave,
   .scrubber {
     display: none;
+  }
+
+  .cursor,
+  .flow,
+  .pulse,
+  .orbit {
+    animation: none;
   }
 
   .mediaFrame {
@@ -915,7 +991,9 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 2.5rem;
 
-    li::before {
+    // Only the line inside each row stays; the row break has nothing to join.
+    li:nth-child(2n)::before,
+    li:nth-child(2n)::after {
       display: none;
     }
   }
@@ -1001,8 +1079,44 @@
     grid-template-columns: 1fr;
   }
 
+  // One column: the line runs down the left, from marker to marker.
+  .steps li {
+    padding-left: calc(var(--marker) + 1.25rem);
+
+    .stepMarker {
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+
+    h3 {
+      margin-top: 0.4rem;
+    }
+
+    &:not(:last-child)::before,
+    &:not(:last-child)::after {
+      display: block;
+      top: calc(var(--marker) + var(--line-inset));
+      bottom: calc(var(--line-inset) - 2.5rem);
+      left: calc(var(--marker) / 2 - 1px);
+      right: auto;
+      width: 2px;
+      height: auto;
+    }
+
+    &:not(:last-child)::after {
+      transform-origin: top;
+      animation-name: drawLineDown;
+    }
+  }
+
   .formatTop {
     margin-bottom: 1.5rem;
+  }
+
+  .formatGraphic {
+    width: 96px;
+    height: 67px;
   }
 
   .facts {
