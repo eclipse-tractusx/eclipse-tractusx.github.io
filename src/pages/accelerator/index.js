@@ -250,13 +250,44 @@ const goalIcons = {
 
 /**
  * The six goals as tabs: the list on the left, the selected goal in a large
- * panel on the right. A goal is selected by pointing at it, clicking it or
- * with the arrow keys; nothing changes on its own. On narrow screens the list
- * becomes an accordion.
+ * panel on the right. On wide screens the next goal comes up every few
+ * seconds while the section is in view; pointing at the goals or focusing
+ * them holds the current one. A goal is chosen by clicking it or with the
+ * arrow keys. With reduced motion, or on narrow screens where the list is an
+ * accordion, nothing changes on its own.
  */
 function GoalExplorer({ goals }) {
+  const ref = useRef(null);
   const tabRefs = useRef([]);
   const [active, setActive] = useState(0);
+  const [auto, setAuto] = useState(false);
+  const [inView, setInView] = useState(false);
+  const [hold, setHold] = useState(false);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || prefersReducedMotion() || typeof IntersectionObserver === 'undefined') return undefined;
+    const wide = window.matchMedia('(min-width: 997px)');
+    const updateAuto = () => setAuto(wide.matches);
+    updateAuto();
+    wide.addEventListener('change', updateAuto);
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), {
+      threshold: 0.4,
+    });
+    observer.observe(element);
+    return () => {
+      wide.removeEventListener('change', updateAuto);
+      observer.disconnect();
+    };
+  }, []);
+
+  // Move on to the next goal after a while; any change of goal restarts the wait.
+  const running = auto && inView && !hold;
+  useEffect(() => {
+    if (!running) return undefined;
+    const timer = window.setTimeout(() => setActive((current) => (current + 1) % goals.length), 6000);
+    return () => window.clearTimeout(timer);
+  }, [running, active, goals.length]);
 
   const select = (index, focus = false) => {
     const next = (index + goals.length) % goals.length;
@@ -283,7 +314,16 @@ function GoalExplorer({ goals }) {
   const Icon = goalIcons[goal.icon] || RocketLaunchOutlinedIcon;
 
   return (
-    <div className={styles.goalExplorer}>
+    <div
+      ref={ref}
+      className={styles.goalExplorer}
+      onMouseEnter={() => setHold(true)}
+      onMouseLeave={() => setHold(false)}
+      onFocus={() => setHold(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setHold(false);
+      }}
+    >
       <div role="tablist" aria-label="Goals" aria-orientation="vertical" className={styles.goalTabs} onKeyDown={onKeyDown}>
         {goals.map(({ id, title, description }, index) => {
           const selected = index === active;
@@ -301,7 +341,6 @@ function GoalExplorer({ goals }) {
               tabIndex={selected ? 0 : -1}
               className={`${styles.goalTab} ${selected ? styles.goalTabActive : ''}`}
               onClick={() => select(index)}
-              onMouseEnter={() => select(index)}
             >
               <span className={styles.goalTabNumber}>0{index + 1}</span>
               <span className={styles.goalTabTitle}>{title}</span>
