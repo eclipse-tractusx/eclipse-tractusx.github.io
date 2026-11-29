@@ -547,10 +547,16 @@
   }
 }
 
-.formatsAction {
+.sectionAction {
   display: flex;
   justify-content: center;
   margin-top: 2.5rem;
+}
+
+/* FAQ ----------------------------------------------------------------------- */
+
+.faq {
+  max-width: 860px;
 }
 
 /* Partners and funding --------------------------------------------------- */

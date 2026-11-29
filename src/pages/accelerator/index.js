@@ -41,6 +41,8 @@ import MailOutlineIcon from '@mui/icons-material/MailOutline';
 import ChatOutlinedIcon from '@mui/icons-material/ChatOutlined';
 import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
 import { tractusxOrganizations } from '@site/data/tractusxOrganizations';
+import { faqCategories } from '@site/data/tractusxFaq';
+import FaqAccordion from '@site/src/components/FaqAccordion';
 import {
   acceleratorEventFormats,
   acceleratorFocusAreas,
@@ -141,6 +143,9 @@ const channels = [
   },
 ];
 
+// Accelerator questions of the shared FAQ (data/tractusxFaq.js), also shown on /AboutUs/faq.
+const acceleratorFaq = faqCategories.find(({ id }) => id === 'tractus-x-accelerator').questions;
+
 // Sections listed in the sticky in-page navigation, in page order.
 const pageSections = [
   { id: 'about', label: 'About' },
@@ -150,6 +155,7 @@ const pageSections = [
   { id: 'events', label: 'Events' },
   { id: 'partners', label: 'Partners' },
   { id: 'contact', label: 'Contact' },
+  { id: 'faq', label: 'FAQ' },
 ];
 
 const pageSectionIds = pageSections.map(({ id }) => id);
@@ -243,6 +249,15 @@ export default function AcceleratorPage() {
   const lightLogo = useBaseUrl(logoSrc('color-dark-text'));
   const darkLogo = useBaseUrl(logoSrc('color-light-text'));
   const period = acceleratorPeriod.replace(' - ', ' – ');
+  const [openFaqIds, setOpenFaqIds] = useState(() => new Set());
+  const toggleFaq = (id, open) =>
+    setOpenFaqIds((current) => {
+      if (current.has(id) === open) return current;
+      const next = new Set(current);
+      if (open) next.add(id);
+      else next.delete(id);
+      return next;
+    });
 
   return (
     <Layout
@@ -402,7 +417,7 @@ export default function AcceleratorPage() {
                 );
               })}
             </ul>
-            <div className={styles.formatsAction}>
+            <div className={styles.sectionAction}>
               <Link className={styles.outlinedbutton} to={OFFICE_HOUR}>
                 See community events
               </Link>
@@ -458,6 +473,22 @@ export default function AcceleratorPage() {
                 </li>
               ))}
             </ul>
+          </Section>
+
+          <Section
+            id="faq"
+            eyebrow="FAQ"
+            title="Frequently asked questions"
+            intro="Short answers about the Tractus-X Accelerator."
+          >
+            <div className={styles.faq}>
+              <FaqAccordion items={acceleratorFaq} openIds={openFaqIds} onToggle={toggleFaq} />
+            </div>
+            <div className={styles.sectionAction}>
+              <Link className={styles.outlinedbutton} to="/AboutUs/faq">
+                Find more questions and answers
+              </Link>
+            </div>
           </Section>
         </div>
       </main>

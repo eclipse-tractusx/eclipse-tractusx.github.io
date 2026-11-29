@@ -31,41 +31,322 @@ on:
       - Build pull request preview
     types:
       - completed
+  # Publishes the latest successful build of a pull request again, for example
+  # after its preview was removed to make space. The build's artifacts are kept
+  # for 90 days; after that, re-run the build or push a new commit. The
+  # /preview comment command starts this run.
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Number of the pull request whose preview to publish
+        required: true
+        type: string
+      # A run of "Build pull request preview" started by /preview: its
+      # completion does not trigger workflow_run, because it runs as
+      # github-actions[bot]. The build calls this workflow itself with its own
+      # run (job "Publish" in verify-build.yaml); another run is waited for.
+      # The run is then handled like a workflow_run.
+      build_run_id:
+        description: Run of "Build pull request preview" started by /preview (optional)
+        required: false
+        type: string
+        default: ''
+      # Set by the /preview replace <number> comment command: the preview of
+      # that pull request is removed in the same commit to make space.
+      replace:
+        description: Pull request whose preview to remove to make space (optional)
+        required: false
+        type: string
+        default: ''
+      # Set by the comment command, so the requester hears how it ended: a 🎉
+      # reaction on the comment, or 👎 and a reply that mentions them.
+      requested_by:
+        description: Login of the committer who commented /preview (optional)
+        required: false
+        type: string
+        default: ''
+      comment_id:
+        description: Id of the /preview comment (optional)
+        required: false
+        type: string
+        default: ''
+      # The status comment the command posted ("Publishing the preview..."). It
+      # is replaced by the result, so the pull request keeps one answer per
+      # command.
+      status_comment_id:
+        description: Id of the status comment of the /preview command (optional)
+        required: false
+        type: string
+        default: ''
+
+  # Called by "Build pull request preview" when /preview started it: the
+  # build publishes its own result in the same run, and the status comment
+  # follows every step. A run started with GITHUB_TOKEN never triggers
+  # workflow_run, so the separate deployment would not start.
+  workflow_call:
+    inputs:
+      pr_number:
+        description: Number of the pull request whose preview to publish
+        required: true
+        type: string
+      # A run of "Build pull request preview" started by /preview: its
+      # completion does not trigger workflow_run, because it runs as
+      # github-actions[bot]. The build calls this workflow itself with its own
+      # run (job "Publish" in verify-build.yaml); another run is waited for.
+      # The run is then handled like a workflow_run.
+      build_run_id:
+        description: Run of "Build pull request preview" started by /preview (optional)
+        required: false
+        type: string
+        default: ''
+      # Set by the /preview replace <number> comment command: the preview of
+      # that pull request is removed in the same commit to make space.
+      replace:
+        description: Pull request whose preview to remove to make space (optional)
+        required: false
+        type: string
+        default: ''
+      # Set by the comment command, so the requester hears how it ended: a 🎉
+      # reaction on the comment, or 👎 and a reply that mentions them.
+      requested_by:
+        description: Login of the committer who commented /preview (optional)
+        required: false
+        type: string
+        default: ''
+      comment_id:
+        description: Id of the /preview comment (optional)
+        required: false
+        type: string
+        default: ''
+      # The status comment the command posted ("Publishing the preview..."). It
+      # is replaced by the result, so the pull request keeps one answer per
+      # command.
+      status_comment_id:
+        description: Id of the status comment of the /preview command (optional)
+        required: false
+        type: string
+        default: ''
+      # The outcome of the build in the calling run: success, or failure.
+      build_result:
+        description: Outcome of the build in the calling run
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
 
 jobs:
-  # Finds out which pull request the build belongs to. The number is needed
-  # before the deploy job starts, because it names the deploy job's
+  # Finds out which pull request and which build to publish. The number is
+  # needed before the deploy job starts, because it names the deploy job's
   # concurrency group.
   prepare:
     name: Identify pull request
     runs-on: ubuntu-latest
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request'
+    # A build started by /preview (pull requests to another branch than main)
+    # calls this workflow itself (workflow_call, where the event is the
+    # caller's workflow_dispatch); its completion is not handled here.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request')
     permissions:
       actions: read
       pull-requests: read
     outputs:
       number: ${{ steps.pr.outputs.number }}
+      run-id: ${{ steps.build.outputs.run-id }}
+      run-url: ${{ steps.build.outputs.run-url }}
+      head-sha: ${{ steps.build.outputs.head-sha }}
+      replace: ${{ steps.build.outputs.replace }}
+      # The /preview request carried by a build that /preview started.
+      pr-number: ${{ steps.build.outputs.pr-number }}
+      requested-by: ${{ steps.build.outputs.requested-by }}
+      comment-id: ${{ steps.build.outputs.comment-id }}
+      status-comment-id: ${{ steps.build.outputs.status-comment-id }}
+      build-failed: ${{ steps.build.outputs.build-failed }}
+      no-website: ${{ steps.build.outputs.no-website }}
     steps:
+      # A manual run publishes the latest successful build of the pull
+      # request's current commit, if its artifacts still exist.
+      - name: Find build
+        id: build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_PR_NUMBER: ${{ inputs.pr_number }}
+          INPUT_REPLACE: ${{ inputs.replace }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_EVENT: ${{ github.event.workflow_run.event }}
+          RUN_TITLE: ${{ github.event.workflow_run.display_title }}
+          RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          INPUT_BUILD_RUN_ID: ${{ inputs.build_run_id }}
+          INPUT_BUILD_RESULT: ${{ inputs.build_result }}
+          THIS_RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          # A build that /preview started calls this workflow in its own run
+          # (build_run_id is that run, build_result the outcome of its build).
+          # Another run given as build_run_id is waited for until it has
+          # finished. Either is then handled like the workflow_run event it did
+          # not get.
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ] && [ -n "${INPUT_BUILD_RUN_ID:-}" ]; then
+            if ! [[ "${INPUT_BUILD_RUN_ID}" =~ ^[1-9][0-9]{0,19}$ ]]; then
+              echo "::error::'${INPUT_BUILD_RUN_ID}' is not a run id."
+              exit 1
+            fi
+            same_run=false
+            [ "${INPUT_BUILD_RUN_ID}" = "${THIS_RUN_ID}" ] && same_run=true
+            for attempt in $(seq 1 60); do
+              run_json="$(gh api "repos/${REPO}/actions/runs/${INPUT_BUILD_RUN_ID}")"
+              { [ "${same_run}" = true ] || [ "$(jq -r .status <<< "${run_json}")" = "completed" ]; } && break
+              echo "Waiting for the build to finish (${attempt})..."
+              sleep 10
+            done
+            if { [ "${same_run}" != true ] && [ "$(jq -r .status <<< "${run_json}")" != "completed" ]; } ||
+              [ "$(jq -r .path <<< "${run_json}")" != ".github/workflows/verify-build.yaml" ] ||
+              [ "$(jq -r .event <<< "${run_json}")" != "workflow_dispatch" ] ||
+              [ "$(jq -r .head_branch <<< "${run_json}")" != "${DEFAULT_BRANCH}" ]; then
+              echo "::error::Run ${INPUT_BUILD_RUN_ID} is not a finished preview build started by /preview."
+              exit 1
+            fi
+            EVENT_NAME=workflow_run
+            RUN_ID="${INPUT_BUILD_RUN_ID}"
+            RUN_URL="$(jq -r .html_url <<< "${run_json}")"
+            RUN_HEAD_SHA="$(jq -r .head_sha <<< "${run_json}")"
+            RUN_EVENT=workflow_dispatch
+            RUN_TITLE="$(jq -r .display_title <<< "${run_json}")"
+            RUN_CONCLUSION="$(jq -r .conclusion <<< "${run_json}")"
+            if [ "${same_run}" = true ]; then
+              RUN_CONCLUSION="${INPUT_BUILD_RESULT:-failure}"
+            fi
+          fi
+          # A build started by /preview is named after the pull request, the
+          # commit it built and the /preview request (see run-name in
+          # verify-build.yaml). The name is untrusted input like any other:
+          # every part must match exactly.
+          title_re='^Preview of pull request #([1-9][0-9]{0,9}) at ([0-9a-f]{40}) \(/preview by ([A-Za-z0-9-]{0,39}); comment ([0-9]{0,20}); status ([0-9]{0,20}); replace ([0-9]{0,10})\)$'
+          pr_number="${INPUT_PR_NUMBER}"
+          if [ "${EVENT_NAME}" = "workflow_run" ]; then
+            run_id="${RUN_ID}"
+            run_url="${RUN_URL}"
+            head_sha="${RUN_HEAD_SHA}"
+            if [ "${RUN_EVENT}" = "workflow_dispatch" ]; then
+              if ! [[ "${RUN_TITLE}" =~ ${title_re} ]]; then
+                echo "::error::The build ${run_url} is not a preview build of a pull request (${RUN_TITLE})."
+                exit 1
+              fi
+              pr_number="${BASH_REMATCH[1]}"
+              head_sha="${BASH_REMATCH[2]}"
+              INPUT_REPLACE="${BASH_REMATCH[6]}"
+              if [ -n "${INPUT_PR_NUMBER}" ] && [ "${pr_number}" != "${INPUT_PR_NUMBER}" ]; then
+                echo "::error::The build ${run_url} belongs to pull request ${pr_number}, not ${INPUT_PR_NUMBER}."
+                exit 1
+              fi
+              {
+                echo "pr-number=${pr_number}"
+                echo "requested-by=${BASH_REMATCH[3]}"
+                echo "comment-id=${BASH_REMATCH[4]}"
+                echo "status-comment-id=${BASH_REMATCH[5]}"
+              } >> "$GITHUB_OUTPUT"
+              if [ "${RUN_CONCLUSION}" != "success" ]; then
+                echo "::error::The build ${run_url} of pull request ${pr_number} ended with ${RUN_CONCLUSION}. Nothing to publish."
+                {
+                  echo "skip=true"
+                  echo "build-failed=true"
+                  echo "run-url=${run_url}"
+                } >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            fi
+            # A pull request without website changes skips the build, so there
+            # is nothing to publish.
+            artifacts=" $(gh api "repos/${REPO}/actions/runs/${run_id}/artifacts" --jq '[.artifacts[] | .name] | join(" ")') "
+            if [[ "${artifacts}" != *" pr-preview "* ]]; then
+              echo "The build ${run_url} made no preview (no website changes). Nothing to publish."
+              {
+                echo "skip=true"
+                echo "no-website=true"
+              } >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          else
+            if ! [[ "${INPUT_PR_NUMBER}" =~ ^[1-9][0-9]{0,9}$ ]]; then
+              echo "::error::'${INPUT_PR_NUMBER}' is not a pull request number."
+              exit 1
+            fi
+            head_sha="$(gh api "repos/${REPO}/pulls/${INPUT_PR_NUMBER}" --jq '.head.sha')"
+            run="$(gh api "repos/${REPO}/actions/workflows/verify-build.yaml/runs?event=pull_request&status=success&head_sha=${head_sha}&per_page=1" \
+              --jq '.workflow_runs[0] | select(. != null) | "\(.id) \(.html_url)"')"
+            if [ -z "${run}" ]; then
+              # Pull requests to another branch than main are built by /preview.
+              run="$(gh api "repos/${REPO}/actions/workflows/verify-build.yaml/runs?event=workflow_dispatch&status=success&branch=${DEFAULT_BRANCH}&per_page=100" \
+                | jq -r --arg title "Preview of pull request #${INPUT_PR_NUMBER} at ${head_sha} (" \
+                  '[.workflow_runs[] | select(.display_title | startswith($title))][0] | select(. != null) | "\(.id) \(.html_url)"')"
+            fi
+            if [ -n "${run}" ]; then
+              run_id="${run%% *}"
+              if [ -z "$(gh api "repos/${REPO}/actions/runs/${run_id}/jobs" --jq '.jobs[] | select(.name == "Build preview" and .conclusion == "success") | .id')" ]; then
+                echo "::error::Pull request ${INPUT_PR_NUMBER} does not change the website, so it has no preview."
+                exit 1
+              fi
+            fi
+            if [ -z "${run}" ]; then
+              echo "::error::There is no successful build of commit ${head_sha} of pull request ${INPUT_PR_NUMBER}. Wait for \"Build pull request preview\" to finish, or comment /preview to start one."
+              exit 1
+            fi
+            run_id="${run%% *}"
+            run_url="${run#* }"
+            artifacts=" $(gh api "repos/${REPO}/actions/runs/${run_id}/artifacts" --jq '[.artifacts[] | select(.expired | not) | .name] | join(" ")') "
+            for name in pr-preview pr-number; do
+              if [[ "${artifacts}" != *" ${name} "* ]]; then
+                echo "::error::The artifacts of the build ${run_url} have expired. Re-run that build (gh run rerun ${run_id} --repo ${REPO}); it then publishes the preview automatically."
+                exit 1
+              fi
+            done
+          fi
+          replace=""
+          if [ -n "${INPUT_REPLACE:-}" ]; then
+            if ! [[ "${INPUT_REPLACE}" =~ ^[1-9][0-9]{0,9}$ ]] || [ "${INPUT_REPLACE}" = "${pr_number}" ]; then
+              echo "::error::'${INPUT_REPLACE}' is not the number of another pull request's preview."
+              exit 1
+            fi
+            replace="${INPUT_REPLACE}"
+          fi
+          {
+            echo "run-id=${run_id}"
+            echo "run-url=${run_url}"
+            echo "head-sha=${head_sha}"
+            echo "validate-pr-number=${pr_number}"
+            echo "replace=${replace}"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Download pull request number
+        if: steps.build.outputs.skip != 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: pr-number
           path: ./meta
-          run-id: ${{ github.event.workflow_run.id }}
+          run-id: ${{ steps.build.outputs.run-id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       # The artifact is untrusted input. The number is only used if it is a
-      # plain number and if that pull request's latest commit is the commit
-      # this build was made from. Otherwise the build is outdated (a newer
-      # push will deploy) or the number does not belong to this build.
+      # plain number, if it is the requested pull request (manual run) and if
+      # that pull request's latest commit is the commit this build was made
+      # from. Otherwise the build is outdated (a newer push will deploy) or the
+      # number does not belong to this build.
       - name: Validate pull request number
+        if: steps.build.outputs.skip != 'true'
         id: pr
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          REPO: ${{ github.repository }}
+          # Set for a manual run and for a build started by /preview.
+          INPUT_PR_NUMBER: ${{ steps.build.outputs.validate-pr-number }}
+          HEAD_SHA: ${{ steps.build.outputs.head-sha }}
         run: |
           set -euo pipefail
           pr_number="$(tr -dc '0-9' < ./meta/pr-number | head -c 10)"
@@ -73,9 +354,13 @@ jobs:
             echo "Artifact does not contain a valid pull request number." >&2
             exit 1
           fi
-          head_sha="$(gh api "repos/${{ github.repository }}/pulls/${pr_number}" --jq '.head.sha')"
-          if [ "${head_sha}" != "${RUN_HEAD_SHA}" ]; then
-            echo "Pull request ${pr_number} is at ${head_sha}, this build is from ${RUN_HEAD_SHA}. Skipping."
+          if [ -n "${INPUT_PR_NUMBER}" ] && [ "${pr_number}" != "${INPUT_PR_NUMBER}" ]; then
+            echo "::error::The build belongs to pull request ${pr_number}, not ${INPUT_PR_NUMBER}."
+            exit 1
+          fi
+          head_sha="$(gh api "repos/${REPO}/pulls/${pr_number}" --jq '.head.sha')"
+          if [ "${head_sha}" != "${HEAD_SHA}" ]; then
+            echo "Pull request ${pr_number} is at ${head_sha}, this build is from ${HEAD_SHA}. Skipping."
             exit 0
           fi
           echo "number=${pr_number}" >> "$GITHUB_OUTPUT"
@@ -85,6 +370,13 @@ jobs:
     needs: prepare
     if: needs.prepare.outputs.number != ''
     runs-on: ubuntu-latest
+    outputs:
+      state: ${{ steps.check.outputs.state }}
+      mb: ${{ steps.size.outputs.mb }}
+      no-space: ${{ steps.publish.outputs.no-space }}
+      needed-mb: ${{ steps.publish.outputs.needed-mb }}
+      previews: ${{ steps.publish.outputs.previews }}
+      online: ${{ steps.verify.outputs.result }}
     # One group per pull request, shared with "Remove pull request preview".
     # Deployments and the removal of the same preview therefore never overlap.
     # Previews of different pull requests and the production deployment run in
@@ -98,6 +390,15 @@ jobs:
       pull-requests: write
     env:
       PR_NUMBER: ${{ needs.prepare.outputs.number }}
+      # There is no size limit for a single preview: a large preview (for
+      # example a change to a component, which keeps every page) is published
+      # if it fits. If it does not, the comments show the table of previews to
+      # replace, like for any other preview.
+      # Previews of other pull requests are not removed automatically to make
+      # space. When there is none left, the /preview status comment and the
+      # preview comment list the previews, and a committer chooses one with
+      # /preview replace <number>.
+      PREVIEW_EVICT: none
     steps:
       # Checked again here, because the job may have waited in the concurrency
       # group. A pending removal is replaced by a newer run of this job, so a
@@ -112,9 +413,9 @@ jobs:
           echo "Pull request ${PR_NUMBER} is ${state}."
           echo "state=${state}" >> "$GITHUB_OUTPUT"
 
-      # Only the script is taken from the default branch, never anything from
+      # Only the scripts are taken from the default branch, never anything from
       # the pull request.
-      - name: Check out deployment script
+      - name: Check out deployment scripts
         uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
         with:
           ref: ${{ github.event.repository.default_branch }}
@@ -122,28 +423,144 @@ jobs:
           sparse-checkout: .github/scripts
           persist-credentials: false
 
+      # Advances the progress in the /preview status comments of this pull
+      # request that wait for a result: the build is done, publishing starts.
+      - name: Show progress (publishing)
+        if: steps.check.outputs.state == 'open'
+        # The progress is information only; it must never stop the deployment.
+        continue-on-error: true
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          STATUS_COMMENT_ID: ${{ inputs.status_comment_id || needs.prepare.outputs.status-comment-id }}
+          HEAD_SHA: ${{ needs.prepare.outputs.head-sha }}
+          BUILD_URL: ${{ needs.prepare.outputs.run-url }}
+        with:
+          script: |
+            const preview = require(`${process.env.GITHUB_WORKSPACE}/tools/.github/scripts/preview-comment.js`);
+            const env = process.env;
+            const deploy = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            await preview.updateStatusComments({
+              github, context, core,
+              prNumber: Number(env.PR_NUMBER),
+              statusId: Number(env.STATUS_COMMENT_ID) || null,
+              content: preview.renderProgress({
+                step: 2,
+                headSha: env.HEAD_SHA,
+                links: { build: env.BUILD_URL, deploy },
+                result: '🚀 The build is done. Copying it to `gh-pages`; if another deployment writes there at the same moment, this one waits and tries again.',
+              }),
+              // 🚀 on the /preview comment: it is being published, almost done.
+              pendingReaction: 'rocket',
+            });
+
       - name: Download preview build
         if: steps.check.outputs.state == 'open'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: pr-preview
           path: ./preview
-          run-id: ${{ github.event.workflow_run.id }}
+          run-id: ${{ needs.prepare.outputs.run-id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Check preview size
+        id: size
+        if: steps.check.outputs.state == 'open'
+        run: |
+          set -euo pipefail
+          size="$(du -sm ./preview | cut -f1)"
+          echo "::notice title=Preview size::The preview has ${size} MB."
+          echo "mb=${size}" >> "$GITHUB_OUTPUT"
+
       # Replaces pr/<number> completely, so hashed assets of earlier pushes do
-      # not pile up. The production site and the other previews stay untouched.
-      # The script fetches gh-pages itself and creates it if it does not exist.
+      # not pile up. Before pushing, the script checks the space left on GitHub
+      # Pages (GH_PAGES_LIMIT_MB in update-gh-pages.sh): it removes the oldest
+      # previews of other pull requests if needed, and does not publish a
+      # preview that does not fit on its own. The script fetches gh-pages itself
+      # and creates it if it does not exist.
       - name: Publish preview to GitHub Pages
+        id: publish
         if: steps.check.outputs.state == 'open'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPLACE_PREVIEWS: ${{ needs.prepare.outputs.replace }}
         run: |
           mkdir "${RUNNER_TEMP}/gh-pages"
           cd "${RUNNER_TEMP}/gh-pages"
           bash "${GITHUB_WORKSPACE}/tools/.github/scripts/update-gh-pages.sh" preview "${PR_NUMBER}" "${GITHUB_WORKSPACE}/preview"
 
+      # Waits until GitHub Pages serves this deployment (pr/<number>/.deployed-at
+      # has the pushed timestamp). Previews of other pull requests deploy in
+      # parallel and may remove this one again to make space for theirs. Then
+      # that deployment has already written the preview comment of this pull
+      # request, and this job must not report the preview as published.
+      #   online   GitHub Pages serves this deployment
+      #   removed  gh-pages no longer has this deployment of the preview
+      #   pending  pushed, but not served after the waiting time
+      - name: Verify that the preview is online
+        id: verify
+        if: steps.publish.outputs.deployed-at != ''
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          DEPLOYED_AT: ${{ steps.publish.outputs.deployed-at }}
+          STATUS_COMMENT_ID: ${{ inputs.status_comment_id || needs.prepare.outputs.status-comment-id }}
+          HEAD_SHA: ${{ needs.prepare.outputs.head-sha }}
+          BUILD_URL: ${{ needs.prepare.outputs.run-url }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const prNumber = Number(process.env.PR_NUMBER);
+            const ours = process.env.DEPLOYED_AT;
+            const tools = require(`${process.env.GITHUB_WORKSPACE}/tools/.github/scripts/preview-comment.js`);
+            // The progress is information only; it must never stop the check.
+            await tools.updateStatusComments({
+              github, context, core, prNumber,
+              statusId: Number(process.env.STATUS_COMMENT_ID) || null,
+              content: tools.renderProgress({
+                step: 3,
+                headSha: process.env.HEAD_SHA,
+                links: { build: process.env.BUILD_URL, deploy: `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}` },
+                result: 'The preview is on `gh-pages`. Waiting until GitHub Pages serves it, usually 1 to 3 minutes.',
+              }),
+            }).catch((error) => core.info(`Could not show the progress: ${error.message}`));
+            const path = `pr/${prNumber}/.deployed-at`;
+            const deadline = Date.now() + 10 * 60 * 1000;
+            let result = 'pending';
+            while (Date.now() < deadline) {
+              let onBranch = null;
+              try {
+                const { data } = await github.rest.repos.getContent({ owner, repo, path, ref: 'gh-pages' });
+                onBranch = Buffer.from(data.content, 'base64').toString('utf8').trim();
+              } catch (error) {
+                if (error.status !== 404) {
+                  throw error;
+                }
+              }
+              if (onBranch !== ours) {
+                result = 'removed';
+                break;
+              }
+              try {
+                const response = await fetch(`https://${owner}.github.io/${path}?v=${Date.now()}`, { cache: 'no-store' });
+                if (response.ok && (await response.text()).trim() === ours) {
+                  result = 'online';
+                  break;
+                }
+              } catch (error) {
+                core.info(`GitHub Pages did not answer: ${error.message}`);
+              }
+              await new Promise((resolve) => setTimeout(resolve, 20000));
+            }
+            if (result === 'removed') {
+              core.warning('The preview was removed again by a newer deployment on gh-pages, which has updated the preview comment.');
+            } else if (result === 'pending') {
+              core.warning('GitHub Pages did not serve the preview within 10 minutes.');
+            } else {
+              core.info('GitHub Pages serves the preview.');
+            }
+            core.setOutput('result', result);
+
       - name: Remove preview of closed pull request
+        id: remove
         if: steps.check.outputs.state != 'open'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -152,53 +569,165 @@ jobs:
           cd "${RUNNER_TEMP}/gh-pages"
           bash "${GITHUB_WORKSPACE}/tools/.github/scripts/update-gh-pages.sh" remove "${PR_NUMBER}"
 
-      - name: Comment preview URL on the pull request
+      # Shows the state of the preview and the commit it was built from, and
+      # tells the pull requests whose previews were removed to make space.
+      - name: Update preview comments
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         env:
           PR_STATE: ${{ steps.check.outputs.state }}
+          HEAD_SHA: ${{ needs.prepare.outputs.head-sha }}
+          RUN_URL: ${{ needs.prepare.outputs.run-url }}
+          PREVIEW_MB: ${{ steps.size.outputs.mb }}
+          NO_SPACE: ${{ steps.publish.outputs.no-space }}
+          NEEDED_MB: ${{ steps.publish.outputs.needed-mb }}
+          PREVIEWS: ${{ steps.publish.outputs.previews }}
+          REPLACED: ${{ steps.publish.outputs.replaced-previews }}
+          REMOVED: ${{ steps.remove.outputs.removed-previews }}
+          EVICTED: ${{ steps.publish.outputs.evicted-previews }} ${{ steps.remove.outputs.evicted-previews }}
+          SITE_MB: ${{ steps.publish.outputs.site-mb || steps.remove.outputs.site-mb }}
+          PREVIEWS_MB: ${{ steps.publish.outputs.previews-mb || steps.remove.outputs.previews-mb }}
+          LIMIT_MB: ${{ steps.publish.outputs.limit-mb || steps.remove.outputs.limit-mb }}
+          ONLINE: ${{ steps.verify.outputs.result }}
         with:
           script: |
-            const marker = '<!-- pr-preview-comment -->';
-            const prNumber = Number(process.env.PR_NUMBER);
-            const url = `https://eclipse-tractusx.github.io/pr/${prNumber}/`;
-            const body = process.env.PR_STATE === 'open'
-              ? [
-                marker,
-                '## 🔍 Pull request preview',
-                '',
-                'The website was built from this pull request and is available here:',
-                '',
-                `🌐 **Preview URL:** ${url}`,
-                '',
-                '> This comment is updated automatically on every push. The preview is removed once the pull request is closed.',
-              ].join('\n')
-              : [
-                marker,
-                '## 🔍 Pull request preview',
-                '',
-                'This pull request is closed, so the preview has been removed.',
-              ].join('\n');
+            const preview = require(`${process.env.GITHUB_WORKSPACE}/tools/.github/scripts/preview-comment.js`);
+            const env = process.env;
+            const prNumber = Number(env.PR_NUMBER);
+            const space = { siteMb: env.SITE_MB, previewsMb: env.PREVIEWS_MB, limitMb: env.LIMIT_MB };
+            const common = { github, context, space, headSha: env.HEAD_SHA, runUrl: env.RUN_URL, previewMb: env.PREVIEW_MB };
 
-            const comments = await github.paginate(github.rest.issues.listComments, {
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: prNumber,
-              per_page: 100,
-            });
-            const existing = comments.find((comment) => comment.body?.startsWith(marker));
-
-            if (existing) {
-              await github.rest.issues.updateComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                comment_id: existing.id,
-                body,
-              });
-            } else if (process.env.PR_STATE === 'open') {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: prNumber,
-                body,
-              });
+            if (env.PR_STATE !== 'open') {
+              const removed = preview.numbers(env.REMOVED).includes(prNumber);
+              await preview.update({ ...common, prNumber, state: 'removed', reason: 'closed', create: removed });
+            } else if (env.NO_SPACE === 'true') {
+              await preview.update({ ...common, prNumber, state: 'no-space', previews: env.PREVIEWS, neededMb: env.NEEDED_MB });
+            } else if (env.ONLINE !== 'removed') {
+              await preview.update({ ...common, prNumber, state: 'published', pagesFile: 'preview/.preview-pages.json', pagesPending: env.ONLINE === 'pending' });
             }
+
+            for (const number of preview.numbers(env.REPLACED)) {
+              await preview.update({ github, context, space, prNumber: number, state: 'removed', reason: 'replaced', replacedBy: prNumber });
+              await preview.notifyReplaced({ github, context, prNumber: number, replacedBy: prNumber });
+            }
+            for (const number of preview.numbers(env.EVICTED)) {
+              await preview.update({ github, context, space, prNumber: number, state: 'removed', reason: 'evicted' });
+              await preview.notifyEvicted({ github, context, prNumber: number });
+            }
+
+  # Writes the result into the status comment that /preview posted ("Building
+  # ...", "Publishing ...", "Build still running ..."): the link, or why the
+  # preview was not published. When GitHub Pages has no space left, it shows
+  # the table of previews to choose from with /preview replace <number>. The
+  # /preview comment gets 🎉 or 👎.
+  #
+  # Runs for every deployment that knows its pull request, also for a push:
+  # a /preview that was answered with "Build still running" is then finished
+  # by the deployment of that build. Status comments that already show a
+  # result are left alone. Only committers cause status comments.
+  notify:
+    name: Update the /preview status comment
+    needs:
+      - prepare
+      - deploy
+    if: >-
+      always() &&
+      (inputs.pr_number != '' || needs.prepare.outputs.pr-number != '' || needs.prepare.outputs.number != '')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Check out preview scripts
+        uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: tools
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Report the result of /preview
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          # From the inputs of a manual run, or from the name of a build that
+          # /preview started.
+          STATUS_COMMENT_ID: ${{ inputs.status_comment_id || needs.prepare.outputs.status-comment-id }}
+          PR_NUMBER: ${{ inputs.pr_number || needs.prepare.outputs.pr-number || needs.prepare.outputs.number }}
+          BUILD_FAILED: ${{ needs.prepare.outputs.build-failed }}
+          NO_WEBSITE: ${{ needs.prepare.outputs.no-website }}
+          BUILD_URL: ${{ needs.prepare.outputs.run-url }}
+          HEAD_SHA: ${{ needs.prepare.outputs.head-sha }}
+          PREPARE_RESULT: ${{ needs.prepare.result }}
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          PR_STATE: ${{ needs.deploy.outputs.state }}
+          PREVIEW_MB: ${{ needs.deploy.outputs.mb }}
+          NO_SPACE: ${{ needs.deploy.outputs.no-space }}
+          NEEDED_MB: ${{ needs.deploy.outputs.needed-mb }}
+          PREVIEWS: ${{ needs.deploy.outputs.previews }}
+          ONLINE: ${{ needs.deploy.outputs.online }}
+        with:
+          script: |
+            const env = process.env;
+            const { owner, repo } = context.repo;
+            const prNumber = Number(env.PR_NUMBER);
+            if (!Number.isInteger(prNumber) || prNumber < 1) {
+              return;
+            }
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const url = `https://${owner}.github.io/pr/${prNumber}/`;
+            const sha = /^[0-9a-f]{40}$/.test(env.HEAD_SHA || '') ? ` of commit \`${env.HEAD_SHA.slice(0, 7)}\`` : '';
+
+            const preview = require(`${process.env.GITHUB_WORKSPACE}/tools/.github/scripts/preview-comment.js`);
+            const links = { build: env.BUILD_URL, deploy: runUrl };
+
+            // The result: the step it ended at, whether that step failed, and the text.
+            let ok = false;
+            let step = 5;
+            let failed = false;
+            let text;
+            if (env.BUILD_FAILED === 'true') {
+              [step, failed] = [1, true];
+              text = `❌ The preview was not published: the [build](${env.BUILD_URL}) failed. Its log shows why. Fix it and push, then comment \`/preview\` again.`;
+            } else if (env.PREPARE_RESULT !== 'success' || ['failure', 'cancelled'].includes(env.DEPLOY_RESULT)) {
+              [step, failed] = [2, true];
+              text = `❌ The preview was not published: the deployment failed. The [workflow run](${runUrl}) shows why. Comment \`/preview\` to try again.`;
+            } else if (env.NO_WEBSITE === 'true') {
+              text = '😕 This pull request does not change the website, so it has no preview.';
+            } else if (env.DEPLOY_RESULT === 'skipped') {
+              // An outdated build: the build of the newer commit finishes this comment.
+              return;
+            } else if (env.PR_STATE !== 'open') {
+              [step, failed] = [2, true];
+              text = '😕 The preview was not published: the pull request is closed.';
+            } else if (env.NO_SPACE === 'true') {
+              [step, failed] = [2, true];
+              const others = preview.parsePreviews(env.PREVIEWS).filter((other) => other.number !== prNumber);
+              const needed = /^\d+$/.test(env.NEEDED_MB || '') ? ` It needs ${env.NEEDED_MB} MB more.` : '';
+              text = others.length === 0
+                ? `💾 The preview${sha} was not published: GitHub Pages has no space left for it, even without other previews.${needed}`
+                : [
+                    `💾 The preview${sha} was not published: GitHub Pages has no space left.${needed} Choose a preview to remove and comment its command; this preview is then published in its place, without building again (oldest first):`,
+                    '',
+                    '| Pull request | Size | Command |',
+                    '|---|---:|---|',
+                    ...others.map((other) => `| #${other.number} | ${other.mb} MB | \`/preview replace ${other.number}\` |`),
+                  ].join('\n');
+            } else if (env.ONLINE === 'removed') {
+              [step, failed] = [3, true];
+              text = '😕 The preview was published, but removed again right after by another deployment. Comment `/preview` to publish it again without a rebuild.';
+            } else {
+              ok = true;
+              text = env.ONLINE === 'online'
+                ? `🎉 The preview${sha} is online: ${url}\n\nThe preview comment lists the pages this pull request changes.`
+                : `🎉 The preview${sha} is published: ${url}\n\nGitHub Pages did not serve it within 10 minutes. If the link shows an older state or "Page not found", wait a few minutes.`;
+            }
+
+            // Finishes the status comment of this request and any other /preview
+            // status comment of the pull request that still waits for a result
+            // (for example "build still running" before a push build).
+            await preview.updateStatusComments({
+              github, context, core, prNumber,
+              statusId: /^[1-9][0-9]{0,19}$/.test(env.STATUS_COMMENT_ID || '') ? Number(env.STATUS_COMMENT_ID) : null,
+              content: preview.renderProgress({ step, failed, headSha: env.HEAD_SHA, links, result: text }),
+              reaction: ok ? 'hooray' : '-1',
+            });
