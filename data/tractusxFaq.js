@@ -297,6 +297,20 @@ export const faqCategories = [
         ],
       },
       {
+        id: 'accelerator-same-as-tractus-x',
+        question: 'Is the Accelerator the same as the Eclipse Tractus-X project?',
+        answer: [
+          'No. [Eclipse Tractus-X](/AboutUs/faq#what-is-eclipse-tractus-x) is the open-source project of the Eclipse Foundation, where the community develops the software and the KITs. The Tractus-X Accelerator supports that community from 2026 to 2029.',
+        ],
+      },
+      {
+        id: 'accelerator-replace-tractus-x',
+        question: 'Will the Accelerator replace Eclipse Tractus-X or be developed in parallel?',
+        answer: [
+          'No. The Accelerator works in the community, for the community. It supports the current developers, companies adopting Tractus-X, new dataspaces starting their journey and open-source projects that want to join, so that everyone builds on the same Eclipse Tractus-X.',
+        ],
+      },
+      {
         id: 'accelerator-builds-software',
         question: 'Does the Accelerator develop the Tractus-X software?',
         answer: [
