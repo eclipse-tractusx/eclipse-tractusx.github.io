@@ -256,6 +256,9 @@ const goalIcons = {
  * arrow keys. With reduced motion, or on narrow screens where the list is an
  * accordion, nothing changes on its own.
  */
+// How long each goal stays before the next one comes up.
+const GOAL_INTERVAL_MS = 3500;
+
 function GoalExplorer({ goals }) {
   const ref = useRef(null);
   const tabRefs = useRef([]);
@@ -285,7 +288,7 @@ function GoalExplorer({ goals }) {
   const running = auto && inView && !hold;
   useEffect(() => {
     if (!running) return undefined;
-    const timer = window.setTimeout(() => setActive((current) => (current + 1) % goals.length), 6000);
+    const timer = window.setTimeout(() => setActive((current) => (current + 1) % goals.length), GOAL_INTERVAL_MS);
     return () => window.clearTimeout(timer);
   }, [running, active, goals.length]);
 
