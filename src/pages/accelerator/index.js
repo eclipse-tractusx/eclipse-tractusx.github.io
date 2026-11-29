@@ -481,9 +481,7 @@ export default function AcceleratorPage() {
             title="Frequently asked questions"
             intro="Short answers about the Tractus-X Accelerator."
           >
-            <div className={styles.faq}>
-              <FaqAccordion items={acceleratorFaq} openIds={openFaqIds} onToggle={toggleFaq} />
-            </div>
+            <FaqAccordion items={acceleratorFaq} openIds={openFaqIds} onToggle={toggleFaq} />
             <div className={styles.sectionAction}>
               <Link className={styles.outlinedbutton} to="/AboutUs/faq">
                 Find more questions and answers
