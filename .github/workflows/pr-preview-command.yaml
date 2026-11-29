@@ -128,14 +128,15 @@ jobs:
             // "Deploy pull request preview" advances its progress and writes the
             // result into it.
             const writeStatus = async (content, pending) => {
-              const body = [
+              // Images of the website that are not online yet become their emoji.
+              const body = await progress.withImageFallback([
                 `<!-- pr-preview-status:${comment.id} -->${pending ? `\n${progress.PENDING_MARKER}` : ''}`,
                 `> ${line.replace(/[\r\n]/g, ' ').slice(0, 100)}`,
                 '',
                 content,
                 '',
                 `<sub>Answer to [this comment](${comment.html_url}) from \`${comment.user.login}\`.</sub>`,
-              ].join('\n');
+              ].join('\n'));
               try {
                 if (statusId) {
                   await github.rest.issues.updateComment({ owner, repo, comment_id: statusId, body });
@@ -381,7 +382,7 @@ jobs:
                   const note = running ? '' : '\n\nNothing is running any more for this request; this is the current state.';
                   await github.rest.issues.updateComment({
                     owner, repo, comment_id: status.id,
-                    body: progress.statusBody(status.body, `🔄 Refreshed ${time(new Date())}\n\n${table}${note}`, running),
+                    body: await progress.withImageFallback(progress.statusBody(status.body, `🔄 Refreshed ${time(new Date())}\n\n${table}${note}`, running)),
                   });
                   refreshed += 1;
                 }
