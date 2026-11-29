@@ -94,7 +94,61 @@
   }
 }
 
+// Reading progress under the section navigation.
+.navProgress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--about-orange) 40%, transparent), var(--about-orange));
+  transform: scaleX(0);
+  transform-origin: left;
+  will-change: transform;
+}
+
 /* Hero ------------------------------------------------------------------- */
+
+// Light streaks that race across the hero.
+.streaks {
+  --streak-color: #925200;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.45;
+  mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+
+  :global([data-theme='dark']) & {
+    --streak-color: #ffba56;
+    opacity: 0.55;
+  }
+
+  span {
+    position: absolute;
+    top: var(--streak-top);
+    left: 0;
+    width: var(--streak-width);
+    height: 1px;
+    border-radius: 1px;
+    background: linear-gradient(90deg, transparent, var(--streak-color));
+    animation: streak var(--streak-duration) linear var(--streak-delay) infinite;
+  }
+
+  span:nth-child(3n) {
+    height: 2px;
+  }
+}
+
+@keyframes streak {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100vw);
+  }
+}
 
 .heroContainer {
   --about-orange: #925200;
@@ -307,6 +361,44 @@
   }
 }
 
+// Progress of the program period, under the period fact.
+.timeline {
+  margin-top: 0.9rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: normal;
+  line-height: 1.4;
+}
+
+.timelineTrack {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--about-border);
+  overflow: hidden;
+}
+
+.timelineFill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--about-orange) 45%, transparent), var(--about-orange));
+  transform-origin: left;
+  transition: transform 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s;
+}
+
+.timelineYears {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.4rem;
+  color: var(--about-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.timelineNote {
+  margin: 0.35rem 0 0;
+  color: var(--about-orange);
+  font-weight: 700;
+}
+
 /* Goals: numbered list with hairlines ------------------------------------ */
 
 .goals {
@@ -414,8 +506,9 @@
       top: 1.125rem;
       left: 2.75rem;
       right: -1.5rem;
-      height: 1px;
-      background: var(--about-border);
+      height: 2px;
+      background: linear-gradient(90deg, var(--about-orange), var(--about-border));
+      transform-origin: left;
     }
   }
 
@@ -495,6 +588,11 @@
   }
 }
 
+// On hover the verb leans forward, as if it picked up speed.
+.formatCard:hover .formatVerb {
+  transform: skewX(-10deg) translateX(6px);
+}
+
 .formatTop {
   display: flex;
   justify-content: space-between;
@@ -524,7 +622,9 @@
 }
 
 .formatCard .formatVerb {
+  justify-self: start;
   margin: 0 0 0.25rem;
+  transition: transform 0.3s ease;
   font-size: clamp(2.5rem, 4vw, 3.25rem);
   font-weight: 800;
   line-height: 1;
@@ -557,6 +657,183 @@
   display: flex;
   justify-content: center;
   margin-top: 2.5rem;
+}
+
+/* Coming soon: media formats ------------------------------------------- */
+
+.media {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+  }
+
+  h3 {
+    margin-bottom: 0.5rem;
+    font-size: 1.15rem;
+  }
+
+  p {
+    margin: 0;
+    color: var(--about-muted);
+    line-height: 1.7;
+  }
+}
+
+.mediaFrame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  max-width: 100%;
+  margin-bottom: 1.25rem;
+  overflow: hidden;
+  border: 1px solid var(--about-border);
+  border-radius: 16px;
+  background:
+    repeating-linear-gradient(115deg, transparent 0 22px, color-mix(in srgb, var(--about-orange) 7%, transparent) 22px 24px),
+    radial-gradient(60% 70% at 50% 45%, color-mix(in srgb, var(--about-orange) 16%, transparent), transparent 70%),
+    var(--about-surface);
+  background-size: 200px 200px, auto, auto;
+  animation: stripes 6s linear infinite;
+}
+
+@keyframes stripes {
+  to {
+    background-position: 200px 0, 0 0, 0 0;
+  }
+}
+
+.soonBadge {
+  position: absolute;
+  top: 0.9rem;
+  left: 0.9rem;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--about-orange);
+  border-radius: 5px;
+  background: var(--ifm-background-color);
+  color: var(--about-orange);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.mediaIcon {
+  font-size: 3rem !important;
+  color: var(--about-orange);
+}
+
+// Audio level bars for the podcast.
+.wave {
+  position: absolute;
+  left: 1.25rem;
+  right: 1.25rem;
+  bottom: 1.1rem;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 26px;
+
+  span {
+    flex: 1;
+    height: 100%;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--about-orange) 60%, transparent);
+    transform-origin: bottom;
+    animation: level 1.1s ease-in-out infinite;
+    animation-delay: calc(var(--bar) * -0.13s);
+  }
+}
+
+@keyframes level {
+  0%,
+  100% {
+    transform: scaleY(0.2);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+// A buffering bar for the videos.
+.scrubber {
+  position: absolute;
+  left: 1.25rem;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--about-border);
+
+  span {
+    display: block;
+    width: 40%;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--about-orange);
+    animation: buffer 2.6s ease-in-out infinite;
+  }
+}
+
+@keyframes buffer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+/* Scroll motion ------------------------------------------------------------ */
+// Where the browser supports scroll-driven animations, items slide in as they
+// scroll into view and the lines between the join steps draw themselves.
+// Elsewhere everything is simply shown.
+
+@keyframes rushIn {
+  from {
+    opacity: 0;
+    translate: 0 2.5rem;
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    filter: none;
+  }
+}
+
+@keyframes drawLine {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: rushIn linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+
+    .steps li:not(:last-child)::before {
+      animation: drawLine linear both;
+      animation-timeline: view();
+      animation-range: entry 60% cover 45%;
+    }
+  }
 }
 
 /* Partners and funding --------------------------------------------------- */
@@ -613,6 +890,24 @@
   .formatCard:hover {
     transform: none;
   }
+
+  .formatCard:hover .formatVerb {
+    transform: none;
+  }
+
+  .streaks,
+  .wave,
+  .scrubber {
+    display: none;
+  }
+
+  .mediaFrame {
+    animation: none;
+  }
+
+  .timelineFill {
+    transition: none;
+  }
 }
 
 @media (max-width: 1100px) {
@@ -638,7 +933,8 @@
 
   .cards,
   .partners,
-  .goals {
+  .goals,
+  .media {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -700,7 +996,8 @@
 
   .cards,
   .goals,
-  .steps {
+  .steps,
+  .media {
     grid-template-columns: 1fr;
   }
 

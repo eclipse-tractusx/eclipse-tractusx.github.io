@@ -40,6 +40,9 @@ import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import MailOutlineIcon from '@mui/icons-material/MailOutline';
 import ChatOutlinedIcon from '@mui/icons-material/ChatOutlined';
 import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
+import PodcastsOutlinedIcon from '@mui/icons-material/PodcastsOutlined';
+import RecordVoiceOverOutlinedIcon from '@mui/icons-material/RecordVoiceOverOutlined';
+import VideoLibraryOutlinedIcon from '@mui/icons-material/VideoLibraryOutlined';
 import { tractusxOrganizations } from '@site/data/tractusxOrganizations';
 import { faqCategories } from '@site/data/tractusxFaq';
 import FaqAccordion from '@site/src/components/FaqAccordion';
@@ -66,13 +69,109 @@ const OFFICE_HOUR = '/community/open-meetings';
 const MAILING_LIST = 'https://accounts.eclipse.org/mailing-list/tractusx-dev';
 const MATRIX = 'https://matrix.to/#/#tractusx-dev:matrix.eclipse.org';
 
-// Key facts under the introduction.
+// Key facts under the introduction. `count` values count up when they scroll into view.
 const facts = [
-  { value: acceleratorPeriod.replace(' - ', '–'), label: 'Program period' },
-  { value: acceleratorFocusAreas.length, label: 'Goals for the community' },
-  { value: acceleratorEventFormats.length, label: 'Event formats' },
-  { value: 'BMWE', label: 'Public funding' },
+  { value: acceleratorPeriod.replace(' - ', '–'), label: 'Program period', timeline: true },
+  { count: acceleratorFocusAreas.length, label: 'Goals for the community' },
+  { count: acceleratorEventFormats.length, label: 'Event formats' },
+  { count: 7.5, decimals: 1, prefix: '€', suffix: 'M', label: 'Public funding (BMWE)' },
 ];
+
+// Planned media formats, shown as "coming soon".
+const comingSoon = [
+  {
+    icon: PodcastsOutlinedIcon,
+    kind: 'audio',
+    title: 'Video podcast',
+    text: 'Regular episodes with people from the community about dataspaces, open source and the work behind Tractus-X.',
+  },
+  {
+    icon: RecordVoiceOverOutlinedIcon,
+    kind: 'video',
+    title: 'Interviews',
+    text: 'Developers, committers and companies on how they work with Eclipse Tractus-X and what they build with it.',
+  },
+  {
+    icon: VideoLibraryOutlinedIcon,
+    kind: 'video',
+    title: 'Event recaps',
+    text: 'Highlights from the hackathons, thinkathons and Community Days, for everyone who could not be there.',
+  },
+];
+
+// Speed streaks in the hero: fixed pseudo-random positions, so server and client render the same.
+const streaks = Array.from({ length: 14 }, (_, i) => ({
+  top: `${(i * 37 + 11) % 100}%`,
+  width: `${14 + ((i * 13) % 24)}%`,
+  duration: `${2.4 + ((i * 7) % 10) / 3}s`,
+  delay: `${-((i * 0.83) % 4).toFixed(2)}s`,
+}));
+
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** A number that counts up from zero the first time it scrolls into view. */
+function CountUp({ value, decimals = 0, prefix = '', suffix = '' }) {
+  const ref = useRef(null);
+  const format = (n) => `${prefix}${n.toFixed(decimals)}${suffix}`;
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || prefersReducedMotion() || typeof IntersectionObserver === 'undefined') return undefined;
+    element.textContent = format(0);
+    let frame;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        const start = performance.now();
+        const duration = 1400;
+        const tick = (now) => {
+          const t = Math.min(1, (now - start) / duration);
+          const eased = 1 - (1 - t) ** 4;
+          element.textContent = format(value * eased);
+          if (t < 1) frame = requestAnimationFrame(tick);
+        };
+        frame = requestAnimationFrame(tick);
+      },
+      { threshold: 0.6 }
+    );
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [value]);
+  return <span ref={ref}>{format(value)}</span>;
+}
+
+/** How far the program period has run, as a bar from the first to the last year. */
+function ProgramTimeline() {
+  const [firstYear, lastYear] = acceleratorPeriod.split('-').map((year) => Number(year.trim()));
+  const [now, setNow] = useState(null);
+  useEffect(() => setNow(new Date()), []);
+  const start = new Date(firstYear, 0, 1);
+  const end = new Date(lastYear + 1, 0, 1);
+  const share = now ? Math.min(1, Math.max(0, (now - start) / (end - start))) : 0;
+  const years = Array.from({ length: lastYear - firstYear + 1 }, (_, i) => firstYear + i);
+  const currentYear = now ? Math.min(years.length, Math.max(1, now.getFullYear() - firstYear + 1)) : null;
+  return (
+    <div className={styles.timeline}>
+      <div className={styles.timelineTrack} aria-hidden="true">
+        <span className={styles.timelineFill} style={{ transform: `scaleX(${share})` }} />
+      </div>
+      <div className={styles.timelineYears} aria-hidden="true">
+        {years.map((year) => (
+          <span key={year}>{year}</span>
+        ))}
+      </div>
+      {currentYear && (
+        <p className={styles.timelineNote}>
+          Year {currentYear} of {years.length}
+        </p>
+      )}
+    </div>
+  );
+}
 
 const audiences = [
   {
@@ -153,6 +252,7 @@ const pageSections = [
   { id: 'audience', label: 'Who it is for' },
   { id: 'join', label: 'How to join' },
   { id: 'events', label: 'Events' },
+  { id: 'media', label: 'Coming soon' },
   { id: 'partners', label: 'Partners' },
   { id: 'contact', label: 'Contact' },
   { id: 'faq', label: 'FAQ' },
@@ -189,6 +289,28 @@ function useActiveSection(ids) {
 function SectionNav() {
   const active = useActiveSection(pageSectionIds);
   const listRef = useRef(null);
+  const progressRef = useRef(null);
+  // A thin bar under the navigation shows how far down the page the reader is.
+  useEffect(() => {
+    let frame = null;
+    const update = () => {
+      frame = null;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const share = max > 0 ? Math.min(1, window.scrollY / max) : 0;
+      if (progressRef.current) progressRef.current.style.transform = `scaleX(${share})`;
+    };
+    const onScroll = () => {
+      if (frame === null) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame !== null) cancelAnimationFrame(frame);
+    };
+  }, []);
   // On narrow screens the list scrolls sideways: keep the current section's link in view
   // without moving the page itself.
   useEffect(() => {
@@ -209,6 +331,7 @@ function SectionNav() {
           </li>
         ))}
       </ul>
+      <span ref={progressRef} className={styles.navProgress} aria-hidden="true" />
     </nav>
   );
 }
@@ -273,6 +396,19 @@ export default function AcceleratorPage() {
           }}
           className={heroStyles.hero_bg}
         />
+        <div className={styles.streaks} aria-hidden="true">
+          {streaks.map((streak, index) => (
+            <span
+              key={index}
+              style={{
+                '--streak-top': streak.top,
+                '--streak-width': streak.width,
+                '--streak-duration': streak.duration,
+                '--streak-delay': streak.delay,
+              }}
+            />
+          ))}
+        </div>
         <div className={`${heroStyles.container} ${styles.heroContainer}`}>
           <div className={styles.heroLogo}>
             <ThemedImage alt="" aria-hidden="true" sources={{ light: lightLogo, dark: darkLogo }} />
@@ -321,10 +457,17 @@ export default function AcceleratorPage() {
               </p>
             </div>
             <dl className={styles.facts}>
-              {facts.map(({ value, label }) => (
+              {facts.map(({ value, count, decimals, prefix, suffix, label, timeline }) => (
                 <div key={label}>
                   <dt>{label}</dt>
-                  <dd>{value}</dd>
+                  <dd>
+                    {count === undefined ? (
+                      value
+                    ) : (
+                      <CountUp value={count} decimals={decimals} prefix={prefix} suffix={suffix} />
+                    )}
+                    {timeline && <ProgramTimeline />}
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -338,7 +481,7 @@ export default function AcceleratorPage() {
           >
             <ol className={styles.goals}>
               {acceleratorFocusAreas.map(({ id, title, description }, index) => (
-                <li key={id}>
+                <li key={id} className={styles.reveal}>
                   <span className={styles.goalNumber}>0{index + 1}</span>
                   <h3>{title}</h3>
                   <p>{description}</p>
@@ -354,7 +497,7 @@ export default function AcceleratorPage() {
           >
             <ul className={styles.audiences}>
               {audiences.map(({ icon: Icon, title, description, cta }) => (
-                <li key={title}>
+                <li key={title} className={styles.reveal}>
                   <Icon className={styles.audienceIcon} aria-hidden="true" />
                   <h3>{title}</h3>
                   <p>{description}</p>
@@ -372,7 +515,7 @@ export default function AcceleratorPage() {
           >
             <ol className={styles.steps}>
               {joinSteps.map(({ title, text, link }, index) => (
-                <li key={title}>
+                <li key={title} className={styles.reveal}>
                   <span className={styles.stepMarker} aria-hidden="true">
                     {index + 1}
                   </span>
@@ -394,7 +537,7 @@ export default function AcceleratorPage() {
               {acceleratorEventFormats.map(({ id, icon, verb, title, description, highlights }, index) => {
                 const Icon = formatIcons[icon];
                 return (
-                  <li key={id} className={styles.formatCard}>
+                  <li key={id} className={`${styles.formatCard} ${styles.reveal}`}>
                     <div className={styles.formatTop}>
                       <span className={styles.formatIcon}>
                         <Icon aria-hidden="true" />
@@ -420,6 +563,42 @@ export default function AcceleratorPage() {
             <div className={styles.sectionAction}>
               <Link className={styles.outlinedbutton} to={OFFICE_HOUR}>
                 See community events
+              </Link>
+            </div>
+          </Section>
+
+          <Section
+            id="media"
+            eyebrow="Coming soon"
+            title="Watch and listen"
+            intro="New formats to follow the community between events."
+          >
+            <ul className={styles.media}>
+              {comingSoon.map(({ icon: Icon, kind, title, text }) => (
+                <li key={title} className={styles.reveal}>
+                  <div className={styles.mediaFrame} aria-hidden="true">
+                    <span className={styles.soonBadge}>Coming soon</span>
+                    <Icon className={styles.mediaIcon} />
+                    {kind === 'audio' ? (
+                      <span className={styles.wave}>
+                        {Array.from({ length: 24 }, (_, i) => (
+                          <span key={i} style={{ '--bar': i }} />
+                        ))}
+                      </span>
+                    ) : (
+                      <span className={styles.scrubber}>
+                        <span />
+                      </span>
+                    )}
+                  </div>
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                </li>
+              ))}
+            </ul>
+            <div className={styles.sectionAction}>
+              <Link className={styles.outlinedbutton} to="/blog">
+                Follow the TX News blog
               </Link>
             </div>
           </Section>
