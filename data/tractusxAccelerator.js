@@ -70,58 +70,39 @@ export const acceleratorFocusAreas = [
     icon: "events",
     title: "Events that bring people together",
     description:
-      "Hackathons, thinkathons and the flagship Community Days, organized with intent so the community meets more often.",
+      "Hackathons, thinkathons and the flagship Community Days, so the community meets more often.",
   },
 ];
 
-// Formats of the Accelerator's events, shown in the events section.
+// Formats of the Accelerator's events, shown in the events section. `verb` ties each
+// format to the section title "Meet, think and build together"; `highlights` are
+// short tags taken from the description.
 export const acceleratorEventFormats = [
   {
     id: "hackathons",
+    icon: "build",
+    verb: "Build",
     title: "Hackathons",
     description: "Hands-on working days on real challenges of the Tractus-X software.",
+    highlights: ["Hands-on", "Real challenges", "Software"],
   },
   {
     id: "thinkathons",
+    icon: "think",
+    verb: "Think",
     title: "Thinkathons",
     description: "Focused sessions to think through strategy, architecture and open questions together.",
+    highlights: ["Strategy", "Architecture", "Open questions"],
   },
   {
     id: "community-days",
+    icon: "meet",
+    verb: "Meet",
     title: "Community Days",
     description: "The flagship event of the community: talks, workshops and exchange over two days.",
+    highlights: ["Talks", "Workshops", "Two days"],
   },
 ];
-
-// Events organized as part of the Accelerator. The page shows the events that have
-// not ended yet as "Upcoming" and the others as "Past events", newest first, so an
-// event never stays "upcoming" after its date. Dates are YYYY-MM-DD.
-export const acceleratorEvents = [
-  {
-    id: "hackathon-ii-11-2026",
-    title: "Second International Eclipse Tractus-X Hackathon",
-    date: "2026-11-06",
-    location: "ARENA2036 e.V., Stuttgart, Germany",
-    summary:
-      "A free, full-day design thinking and programming hackathon on re-architecting the Eclipse Tractus-X Portal: simpler, easier to maintain, more performant and easier to use for data space onboardings.",
-    blogSlug: "hackathon-ii-11-2026",
-  },
-];
-
-/**
- * Splits events into the ones that have not ended yet (soonest first) and past
- * ones (newest first), relative to `now`.
- */
-export function splitAcceleratorEvents(events = acceleratorEvents, now = new Date()) {
-  const today = new Date(now);
-  today.setHours(0, 0, 0, 0);
-  const ends = (event) => new Date(`${event.endDate || event.date}T23:59:59`);
-  const byDate = (a, b) => new Date(a.date) - new Date(b.date);
-  return {
-    upcoming: events.filter((event) => ends(event) >= today).sort(byDate),
-    past: events.filter((event) => ends(event) < today).sort((a, b) => byDate(b, a)),
-  };
-}
 
 // Accelerator logos in static/img/accelerator, one per site theme.
 export const acceleratorLogos = [

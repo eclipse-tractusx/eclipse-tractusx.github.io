@@ -74,7 +74,7 @@
   a {
     display: block;
     padding: 0.4rem 0.8rem;
-    border-radius: 999px;
+    border-radius: 5px;
     color: var(--about-muted);
     font-size: 0.9rem;
     font-weight: 600;
@@ -168,18 +168,6 @@
 
 /* Sections --------------------------------------------------------------- */
 
-.intro {
-  max-width: 850px;
-  margin: 0 auto;
-  text-align: center;
-  scroll-margin-top: calc(var(--ifm-navbar-height) + var(--accelerator-nav-height) + 1rem);
-
-  > p:last-child {
-    color: var(--about-muted);
-    line-height: 1.8;
-  }
-}
-
 .eyebrow {
   color: var(--about-orange);
   font-size: 0.8rem;
@@ -189,33 +177,25 @@
   margin-bottom: 0.8rem;
 }
 
-.intro h2,
 .sectionHeading h2 {
   font-size: clamp(1.65rem, 3vw, 2.4rem);
   line-height: 1.25;
   letter-spacing: -0.035em;
 }
 
-.lead {
-  font-size: 1.15rem;
-  line-height: 1.8;
-}
-
 .section {
-  margin-top: 5rem;
+  margin-top: 6rem;
   scroll-margin-top: calc(var(--ifm-navbar-height) + var(--accelerator-nav-height) + 1rem);
 }
 
 .sectionHeading {
   max-width: 780px;
-  margin-bottom: 2rem;
+  margin-bottom: 2.5rem;
 
   > p:last-child {
     color: var(--about-muted);
   }
 }
-
-/* Cards ------------------------------------------------------------------ */
 
 .cards {
   display: grid;
@@ -226,43 +206,13 @@
   list-style: none;
 }
 
-.cardsFour {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.formats {
-  margin-bottom: 1.5rem;
-}
-
-.notice {
-  margin: 2rem auto 0;
-  padding: 1.25rem 1.5rem;
-  border: 1px solid var(--about-border);
-  border-left: 4px solid var(--about-orange);
-  border-radius: 12px;
-  background: var(--about-surface);
-  color: var(--about-muted);
-  line-height: 1.7;
-  text-align: left;
-
-  strong {
-    color: var(--about-orange);
-  }
-}
-
-.twoColumns {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.5rem;
-}
-
-.card,
 .infoCard {
   display: flex;
   flex-direction: column;
   padding: 1.75rem;
   border: 1px solid var(--about-border);
   border-radius: 16px;
+  background: var(--about-surface);
 
   h3 {
     font-size: 1.15rem;
@@ -280,60 +230,327 @@
   }
 }
 
-.infoCard {
-  background: var(--about-surface);
-}
-
-.stepHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1.5rem;
-  color: var(--about-orange);
-
-  svg {
-    font-size: 2rem;
-  }
-}
-
-.stepNumber {
-  font-size: 1.5rem;
-  font-weight: 800;
-  color: var(--about-muted);
-}
-
 .cardIcon {
   margin-bottom: 1rem;
   font-size: 2rem;
   color: var(--about-orange);
 }
 
-.badge {
-  align-self: flex-start;
-  margin-bottom: 1rem;
-  color: var(--about-orange);
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+/* About: heading beside the text, key facts underneath ------------------- */
+
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  column-gap: 4rem;
+  scroll-margin-top: calc(var(--ifm-navbar-height) + var(--accelerator-nav-height) + 1rem);
 }
 
-.eventMeta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1.25rem;
-  font-size: 0.95rem;
+.introHeading h2 {
+  margin: 0;
+  font-size: clamp(2rem, 3.6vw, 2.9rem);
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
 
-  span {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
+.introBody {
+  padding-top: 1.9rem;
+
+  p {
+    color: var(--about-muted);
+    line-height: 1.75;
   }
+
+  .lead {
+    color: var(--ifm-font-color-base);
+    font-size: 1.2rem;
+    line-height: 1.65;
+  }
+}
+
+.facts {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 3rem 0 0;
+  border-top: 1px solid var(--about-border);
+  border-bottom: 1px solid var(--about-border);
+
+  > div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 0.4rem;
+    padding: 1.5rem;
+
+    &:first-child {
+      padding-left: 0;
+    }
+
+    & + div {
+      border-left: 1px solid var(--about-border);
+    }
+  }
+
+  dt {
+    color: var(--about-muted);
+    font-size: 0.9rem;
+    font-weight: 400;
+  }
+
+  dd {
+    margin: 0;
+    font-size: clamp(1.75rem, 3vw, 2.4rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Goals: numbered list with hairlines ------------------------------------ */
+
+.goals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3rem 2.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    margin: 0;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--about-border);
+  }
+
+  h3 {
+    margin-bottom: 0.5rem;
+    font-size: 1.15rem;
+  }
+
+  p {
+    margin: 0;
+    color: var(--about-muted);
+    line-height: 1.7;
+  }
+}
+
+.goalNumber {
+  display: block;
+  margin-bottom: 1.25rem;
+  color: var(--about-orange);
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Who it is for: one panel split in three -------------------------------- */
+
+.audiences {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--about-border);
+  border-radius: 16px;
+  background: var(--about-surface);
+  overflow: hidden;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 2rem;
+
+    & + li {
+      border-left: 1px solid var(--about-border);
+    }
+  }
+
+  h3 {
+    margin-bottom: 0.5rem;
+    font-size: 1.15rem;
+  }
+
+  p {
+    color: var(--about-muted);
+    line-height: 1.7;
+  }
+
+  a {
+    margin-top: auto;
+    color: var(--about-orange);
+    font-weight: 700;
+  }
+}
+
+.audienceIcon {
+  margin-bottom: 1.25rem;
+  font-size: 1.75rem;
+  color: var(--about-orange);
+}
+
+/* How to join: connected steps ------------------------------------------- */
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+
+    // Line from this step's marker to the next one.
+    &:not(:last-child)::before {
+      content: '';
+      position: absolute;
+      top: 1.125rem;
+      left: 2.75rem;
+      right: -1.5rem;
+      height: 1px;
+      background: var(--about-border);
+    }
+  }
+
+  h3 {
+    margin-bottom: 0.5rem;
+    font-size: 1.15rem;
+  }
+
+  p {
+    color: var(--about-muted);
+    line-height: 1.7;
+  }
+
+  a {
+    margin-top: auto;
+    color: var(--about-orange);
+    font-weight: 700;
+  }
+}
+
+.stepMarker {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-bottom: 1.5rem;
+  border: 1.5px solid var(--about-orange);
+  border-radius: 50%;
+  color: var(--about-orange);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+/* Events: Build, Think, Meet --------------------------------------------- */
+
+.formats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.formatCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 2rem 1.75rem 1.75rem;
+  border: 1px solid var(--about-border);
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--about-orange) 14%, transparent), transparent 60%),
+    var(--about-surface);
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+
+  &:hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--about-orange) 55%, var(--about-border));
+    box-shadow: 0 18px 40px -24px color-mix(in srgb, var(--about-orange) 60%, transparent);
+  }
+
+  h3 {
+    margin-bottom: 0.6rem;
+    font-size: 1.35rem;
+  }
+
+  > p {
+    line-height: 1.75;
+    color: var(--about-muted);
+  }
+}
+
+.formatTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 2.5rem;
+}
+
+.formatIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--about-orange) 14%, transparent);
+  color: var(--about-orange);
 
   svg {
-    font-size: 1.1rem;
-    color: var(--about-orange);
+    font-size: 1.7rem;
   }
+}
+
+.formatIndex {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--about-muted);
+}
+
+.formatCard .formatVerb {
+  margin: 0 0 0.25rem;
+  font-size: clamp(2.5rem, 4vw, 3.25rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--about-orange);
+}
+
+.formatTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: auto 0 0;
+  padding: 1.25rem 0 0;
+  list-style: none;
+
+  li {
+    margin: 0;
+    padding: 0.3rem 0.75rem;
+    border: 1px solid var(--about-border);
+    border-radius: 5px;
+    background: var(--ifm-background-color);
+    color: var(--about-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+}
+
+.formatsAction {
+  display: flex;
+  justify-content: center;
+  margin-top: 2.5rem;
 }
 
 /* Partners and funding --------------------------------------------------- */
@@ -382,14 +599,24 @@
     }
   }
 
-  .partners a {
+  .partners a,
+  .formatCard {
     transition: none;
+  }
+
+  .formatCard:hover {
+    transform: none;
   }
 }
 
 @media (max-width: 1100px) {
-  .cardsFour {
+  .steps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 2.5rem;
+
+    li::before {
+      display: none;
+    }
   }
 }
 
@@ -404,9 +631,44 @@
   }
 
   .cards,
-  .cardsFour,
-  .partners {
+  .partners,
+  .goals {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .intro,
+  .formats {
+    grid-template-columns: 1fr;
+  }
+
+  .introBody {
+    padding-top: 1.25rem;
+  }
+
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    > div,
+    > div:first-child {
+      padding: 1.25rem 0;
+    }
+
+    > div + div {
+      border-left: 0;
+    }
+
+    > div:nth-child(n + 3) {
+      border-top: 1px solid var(--about-border);
+    }
+  }
+
+  .audiences {
+    grid-template-columns: 1fr;
+
+    li + li {
+      border-left: 0;
+      border-top: 1px solid var(--about-border);
+    }
   }
 }
 
@@ -422,12 +684,24 @@
   }
 
   .section {
-    margin-top: 3rem;
+    margin-top: 4rem;
   }
 
   .cards,
-  .cardsFour,
-  .twoColumns {
+  .goals,
+  .steps {
     grid-template-columns: 1fr;
+  }
+
+  .formatTop {
+    margin-bottom: 1.5rem;
+  }
+
+  .facts {
+    column-gap: 1.5rem;
+
+    dd {
+      font-size: 1.5rem;
+    }
   }
 }

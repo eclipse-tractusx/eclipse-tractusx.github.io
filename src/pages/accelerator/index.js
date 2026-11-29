@@ -31,49 +31,46 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 import useBrokenLinks from '@docusaurus/useBrokenLinks';
 import ThemedImage from '@theme/ThemedImage';
 import RocketLaunchOutlinedIcon from '@mui/icons-material/RocketLaunchOutlined';
-import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined';
-import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
-import PublicOutlinedIcon from '@mui/icons-material/PublicOutlined';
-import HubOutlinedIcon from '@mui/icons-material/HubOutlined';
-import ExploreOutlinedIcon from '@mui/icons-material/ExploreOutlined';
-import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import CodeOutlinedIcon from '@mui/icons-material/CodeOutlined';
+import BuildOutlinedIcon from '@mui/icons-material/BuildOutlined';
+import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
+import Diversity3OutlinedIcon from '@mui/icons-material/Diversity3Outlined';
 import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
-import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined';
-import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
 import MailOutlineIcon from '@mui/icons-material/MailOutline';
 import ChatOutlinedIcon from '@mui/icons-material/ChatOutlined';
 import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
 import { tractusxOrganizations } from '@site/data/tractusxOrganizations';
-import { upcomingEvents, getUpcomingEvents } from '@site/data/upcomingEvents';
 import {
   acceleratorEventFormats,
-  acceleratorEvents,
   acceleratorFocusAreas,
   acceleratorLogos,
   acceleratorPartnerIds,
   acceleratorPeriod,
-  splitAcceleratorEvents,
 } from '@site/data/tractusxAccelerator';
 import FundingBadge from '@site/src/components/FundingBadge';
 import heroStyles from '@site/src/components/AboutUsHeader/styles.module.css';
 import styles from './styles.module.scss';
 
-// Icons for the `icon` keys of acceleratorFocusAreas.
-const focusIcons = {
-  financing: PaymentsOutlinedIcon,
-  docs: MenuBookOutlinedIcon,
-  community: PublicOutlinedIcon,
-  dataspaces: HubOutlinedIcon,
-  strategy: ExploreOutlinedIcon,
-  events: EventOutlinedIcon,
+// Icons for the `icon` keys of acceleratorEventFormats.
+const formatIcons = {
+  build: BuildOutlinedIcon,
+  think: LightbulbOutlinedIcon,
+  meet: Diversity3OutlinedIcon,
 };
 
-// The Community Office Hour is featured on the open meetings page.
+// The open meetings page lists the Community Office Hour and the community events.
 const OFFICE_HOUR = '/community/open-meetings';
 const MAILING_LIST = 'https://accounts.eclipse.org/mailing-list/tractusx-dev';
 const MATRIX = 'https://matrix.to/#/#tractusx-dev:matrix.eclipse.org';
+
+// Key facts under the introduction.
+const facts = [
+  { value: acceleratorPeriod.replace(' - ', '–'), label: 'Program period' },
+  { value: acceleratorFocusAreas.length, label: 'Goals for the community' },
+  { value: acceleratorEventFormats.length, label: 'Event formats' },
+  { value: 'BMWE', label: 'Public funding' },
+];
 
 const audiences = [
   {
@@ -216,13 +213,6 @@ const partners = acceleratorPartnerIds
 
 const logoSrc = (id) => acceleratorLogos.find((logo) => logo.id === id).src;
 
-const formatDate = (date) =>
-  new Date(`${date}T12:00:00`).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
-
 /** Section with an eyebrow, a heading and an optional intro, as on the About Us page. */
 function Section({ id, eyebrow, title, intro, children }) {
   // Register the anchor so in-page links pass Docusaurus' broken anchor check.
@@ -249,37 +239,9 @@ function AboutSection({ children }) {
   );
 }
 
-/** One event card; `past` events link to their blog post as a recap. */
-function EventCard({ event, label }) {
-  return (
-    <article className={styles.infoCard}>
-      <span className={styles.badge}>{label}</span>
-      <h3>{event.title}</h3>
-      <p className={styles.eventMeta}>
-        <span>
-          <CalendarTodayOutlinedIcon aria-hidden="true" />
-          {event.endDate ? `${formatDate(event.date)} – ${formatDate(event.endDate)}` : formatDate(event.date)}
-        </span>
-        <span>
-          <LocationOnOutlinedIcon aria-hidden="true" />
-          {event.location}
-        </span>
-      </p>
-      {event.summary && <p>{event.summary}</p>}
-      {event.blogSlug && <Link to={`/blog/${event.blogSlug}`}>Read more →</Link>}
-    </article>
-  );
-}
-
 export default function AcceleratorPage() {
   const lightLogo = useBaseUrl(logoSrc('color-dark-text'));
   const darkLogo = useBaseUrl(logoSrc('color-light-text'));
-  const { upcoming, past } = splitAcceleratorEvents(acceleratorEvents);
-  const acceleratorEventIds = new Set(acceleratorEvents.map((event) => event.id));
-  // The next community event outside the Accelerator, from the site-wide calendar.
-  const nextCommunityEvent = getUpcomingEvents(upcomingEvents).find(
-    (event) => !acceleratorEventIds.has(event.id)
-  );
   const period = acceleratorPeriod.replace(' - ', ' – ');
 
   return (
@@ -326,24 +288,31 @@ export default function AcceleratorPage() {
         <SectionNav />
         <div className={styles.container}>
           <AboutSection>
-            <p className={styles.eyebrow}>What the Accelerator is</p>
-            <h2 id="purpose-title">Strengthening the community around Eclipse Tractus-X</h2>
-            <p className={styles.lead}>
-              Eclipse Tractus-X builds open-source dataspace technology together with an
-              international community. The Tractus-X Accelerator supports that community: it works
-              on financing models, better documentation and processes, and a stronger worldwide
-              community, and it opens Eclipse Tractus-X to dataspace initiatives beyond Catena-X.
-            </p>
-            <p>
-              It defines the strategy, organizes events that bring people together more often and
-              coordinates improvements to the software across projects. It runs {period} and is
-              supported by the German Federal Ministry for Economic Affairs and Energy (BMWE).
-            </p>
-            <aside className={styles.notice}>
-              <strong>Not a software development project.</strong> The Accelerator does not build
-              Tractus-X itself. The software stays in the hands of the open-source projects,
-              contributors and committers; the Accelerator coordinates, connects and enables them.
-            </aside>
+            <div className={styles.introHeading}>
+              <p className={styles.eyebrow}>What the Accelerator is</p>
+              <h2 id="purpose-title">Helping the Eclipse Tractus-X community grow</h2>
+            </div>
+            <div className={styles.introBody}>
+              <p className={styles.lead}>
+                Eclipse Tractus-X builds open-source software for dataspaces, together with an
+                international community. The Tractus-X Accelerator makes it easier for that
+                community to grow, to stay funded and to work together.
+              </p>
+              <p>
+                We work on financing, documentation and processes, connect people across countries
+                and industries, and open Tractus-X to dataspace initiatives beyond Catena-X. We
+                don't write the software ourselves: that stays with the open-source projects, their
+                contributors and committers.
+              </p>
+            </div>
+            <dl className={styles.facts}>
+              {facts.map(({ value, label }) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
           </AboutSection>
 
           <Section
@@ -352,28 +321,26 @@ export default function AcceleratorPage() {
             title="Six goals for the community"
             intro="Together, they make Eclipse Tractus-X easier to fund, to join and to build on."
           >
-            <ol className={styles.cards}>
-              {acceleratorFocusAreas.map(({ id, icon, title, description }, index) => {
-                const Icon = focusIcons[icon] || RocketLaunchOutlinedIcon;
-                return (
-                  <li key={id} className={styles.card}>
-                    <div className={styles.stepHeader}>
-                      <Icon aria-hidden="true" />
-                      <span className={styles.stepNumber}>0{index + 1}</span>
-                    </div>
-                    <h3>{title}</h3>
-                    <p>{description}</p>
-                  </li>
-                );
-              })}
+            <ol className={styles.goals}>
+              {acceleratorFocusAreas.map(({ id, title, description }, index) => (
+                <li key={id}>
+                  <span className={styles.goalNumber}>0{index + 1}</span>
+                  <h3>{title}</h3>
+                  <p>{description}</p>
+                </li>
+              ))}
             </ol>
           </Section>
 
-          <Section id="audience" eyebrow="Who it is for" title="Projects, developers, organizations and initiatives">
-            <ul className={styles.cards}>
+          <Section
+            id="audience"
+            eyebrow="Who it is for"
+            title="Made for projects, developers and organizations"
+          >
+            <ul className={styles.audiences}>
               {audiences.map(({ icon: Icon, title, description, cta }) => (
-                <li key={title} className={styles.infoCard}>
-                  <Icon className={styles.cardIcon} aria-hidden="true" />
+                <li key={title}>
+                  <Icon className={styles.audienceIcon} aria-hidden="true" />
                   <h3>{title}</h3>
                   <p>{description}</p>
                   <Link to={cta.to}>{cta.label} →</Link>
@@ -386,14 +353,14 @@ export default function AcceleratorPage() {
             id="join"
             eyebrow="How to join"
             title="Your way into the community"
-            intro="You don't need an invitation to start. These steps use the community's open channels."
+            intro="No invitation needed. Four steps, all through the community's open channels."
           >
-            <ol className={`${styles.cards} ${styles.cardsFour}`}>
+            <ol className={styles.steps}>
               {joinSteps.map(({ title, text, link }, index) => (
-                <li key={title} className={styles.card}>
-                  <div className={styles.stepHeader}>
-                    <span className={styles.stepNumber}>0{index + 1}</span>
-                  </div>
+                <li key={title}>
+                  <span className={styles.stepMarker} aria-hidden="true">
+                    {index + 1}
+                  </span>
                   <h3>{title}</h3>
                   <p>{text}</p>
                   <Link to={link.to}>{link.label} →</Link>
@@ -406,37 +373,39 @@ export default function AcceleratorPage() {
             id="events"
             eyebrow="Events"
             title="Meet, think and build together"
-            intro="Intentional events bring the community together more often, in three formats."
+            intro="The Accelerator organizes events that bring the community together more often, in three formats."
           >
-            <ul className={`${styles.cards} ${styles.formats}`}>
-              {acceleratorEventFormats.map(({ id, title, description }) => (
-                <li key={id} className={styles.infoCard}>
-                  <h3>{title}</h3>
-                  <p>{description}</p>
-                </li>
-              ))}
+            <ul className={styles.formats}>
+              {acceleratorEventFormats.map(({ id, icon, verb, title, description, highlights }, index) => {
+                const Icon = formatIcons[icon];
+                return (
+                  <li key={id} className={styles.formatCard}>
+                    <div className={styles.formatTop}>
+                      <span className={styles.formatIcon}>
+                        <Icon aria-hidden="true" />
+                      </span>
+                      <span className={styles.formatIndex} aria-hidden="true">
+                        0{index + 1}
+                      </span>
+                    </div>
+                    <p className={styles.formatVerb} aria-hidden="true">
+                      {verb}
+                    </p>
+                    <h3>{title}</h3>
+                    <p>{description}</p>
+                    <ul className={styles.formatTags} aria-label={`${title} at a glance`}>
+                      {highlights.map((highlight) => (
+                        <li key={highlight}>{highlight}</li>
+                      ))}
+                    </ul>
+                  </li>
+                );
+              })}
             </ul>
-            <div className={styles.twoColumns}>
-              {upcoming.map((event) => (
-                <EventCard key={event.id} event={event} label="Upcoming Accelerator event" />
-              ))}
-              {upcoming.length === 0 && (
-                <article className={styles.infoCard}>
-                  <span className={styles.badge}>Upcoming Accelerator events</span>
-                  <h3>Stay tuned</h3>
-                  <p>
-                    The next Accelerator event will be announced on the TX News blog, the mailing
-                    list and in the Community Office Hour.
-                  </p>
-                  <Link to="/blog">Go to the blog →</Link>
-                </article>
-              )}
-              {nextCommunityEvent && (
-                <EventCard event={{ ...nextCommunityEvent, summary: null }} label="Next community event" />
-              )}
-              {past.map((event) => (
-                <EventCard key={event.id} event={event} label="Past Accelerator event" />
-              ))}
+            <div className={styles.formatsAction}>
+              <Link className={styles.outlinedbutton} to={OFFICE_HOUR}>
+                See community events
+              </Link>
             </div>
           </Section>
 
