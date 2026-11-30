@@ -1,0 +1,172 @@
+<mxfile host="app.diagrams.net" agent="Claude">
+  <diagram id="production-process" name="Production Process">
+    <mxGraphModel dx="2555" dy="1410" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1760" pageHeight="939" background="light-dark(#000000,#000000)" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="t2" parent="1" style="text;html=1;align=left;verticalAlign=top;spacing=0;whiteSpace=nowrap;fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=37;fontColor=light-dark(#FFFFFF,#FFFFFF);fontStyle=1;" value="Production Process and Mitigation Measures in Potential Shortage Situations" vertex="1">
+          <mxGeometry height="48.4" width="1679.8" x="50.2" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="t4" parent="1" style="text;html=1;align=center;verticalAlign=top;spacing=0;whiteSpace=nowrap;fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=18;fontColor=#FFA600;fontStyle=1;" value="PURIS | Supply Assurance, Shortage Management &amp;amp; Escalation" vertex="1">
+          <mxGeometry height="25.6" width="1290" x="440" y="116" as="geometry" />
+        </mxCell>
+        <mxCell id="b5" parent="1" style="shape=partialRectangle;html=1;whiteSpace=wrap;top=1;left=1;right=1;bottom=0;fillColor=none;strokeWidth=2.75;strokeColor=#B3CB2D;" value="" vertex="1">
+          <mxGeometry height="11.6" width="510" x="180" y="144" as="geometry" />
+        </mxCell>
+        <mxCell id="b6" parent="1" style="shape=partialRectangle;html=1;whiteSpace=wrap;top=1;left=1;right=1;bottom=0;fillColor=none;strokeWidth=2.75;strokeColor=#FFA600;" value="" vertex="1">
+          <mxGeometry height="12" width="1290" x="440" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="h7" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=15;whiteSpace=wrap;html=1;strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fillColor=#B3CB2D;" value="" vertex="1">
+          <mxGeometry height="115" width="250" x="180" y="185" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" parent="1" style="ellipse;aspect=fixed;whiteSpace=wrap;html=1;fillColor=none;strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=0.9;fontColor=light-dark(#FFFFFF,#FFFFFF);fontStyle=1;fontSize=18;fontFamily=Aptos,Helvetica,Arial,sans-serif;" value="1" vertex="1">
+          <mxGeometry height="35" width="35" x="190" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="t9" parent="1" style="text;html=1;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=18;fontColor=light-dark(#FFFFFF,#FFFFFF);fontStyle=1;" value="Planning" vertex="1">
+          <mxGeometry height="35" width="181.2" x="235" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="t10" parent="1" style="text;html=1;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=13;fontColor=light-dark(#FFFFFF,#FFFFFF);fontStyle=0;" value="Align Demand and&lt;br&gt;Capacity" vertex="1">
+          <mxGeometry height="35.2" width="169.6" x="235" y="250.2" as="geometry" />
+        </mxCell>
+        <mxCell id="h11" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=15;whiteSpace=wrap;html=1;strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fillColor=#B3CB2D;" value="" vertex="1">
+          <mxGeometry height="115" width="250" x="440" y="185" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" parent="1" style="ellipse;aspect=fixed;whiteSpace=wrap;html=1;fillColor=none;strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=0.9;fontColor=light-dark(#FFFFFF,#FFFFFF);fontStyle=1;fontSize=18;fontFamily=Aptos,Helvetica,Arial,sans-serif;" value="2" vertex="1">
+          <mxGeometry height="35" width="35" x="450" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="t13" parent="1" style="text;html=1;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=18;fontColor=light-dark(#FFFFFF,#FFFFFF);fontStyle=1;" value="Call-Off &amp;amp;&lt;br&gt;Commitment" vertex="1">
+          <mxGeometry height="47.2" width="171.2" x="495" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="t14" parent="1" style="text;html=1;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=13;fontColor=light-dark(#FFFFFF,#FFFFFF);fontStyle=0;" value="Refine Demand and&lt;br&gt;Confirm Commitments" vertex="1">
+          <mxGeometry height="35.2" width="171.2" x="495" y="250.2" as="geometry" />
+        </mxCell>
+        <mxCell id="h15" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=15;whiteSpace=wrap;html=1;strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fillColor=#FFA600;" value="" vertex="1">
+          <mxGeometry height="115" width="250" x="700" y="185" as="geometry" />
+        </mxCell>
+        <mxCell id="n16" parent="1" style="ellipse;aspect=fixed;whiteSpace=wrap;html=1;fillColor=none;strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=0.9;fontColor=light-dark(#FFFFFF,#FFFFFF);fontStyle=1;fontSize=18;fontFamily=Aptos,Helvetica,Arial,sans-serif;" value="3" vertex="1">
+          <mxGeometry height="35" width="35" x="710" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="t17" parent="1" style="text;html=1;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=18;fontColor=light-dark(#FFFFFF,#FFFFFF);fontStyle=1;" value="Inbound" vertex="1">
+          <mxGeometry height="35" width="164.4" x="755" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="t18" parent="1" style="text;html=1;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=13;fontColor=light-dark(#FFFFFF,#FFFFFF);fontStyle=0;" value="Receive Materials and&lt;br&gt;Deliveries" vertex="1">
+          <mxGeometry height="35.2" width="164.4" x="755" y="250.2" as="geometry" />
+        </mxCell>
+        <mxCell id="h19" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=15;whiteSpace=wrap;html=1;strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fillColor=#FFA600;" value="" vertex="1">
+          <mxGeometry height="115" width="250" x="960" y="185" as="geometry" />
+        </mxCell>
+        <mxCell id="n20" parent="1" style="ellipse;aspect=fixed;whiteSpace=wrap;html=1;fillColor=none;strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=0.9;fontColor=light-dark(#FFFFFF,#FFFFFF);fontStyle=1;fontSize=18;fontFamily=Aptos,Helvetica,Arial,sans-serif;" value="4" vertex="1">
+          <mxGeometry height="35" width="35" x="970" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="t21" parent="1" style="text;html=1;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=18;fontColor=light-dark(#FFFFFF,#FFFFFF);fontStyle=1;" value="Material&lt;br&gt;Provisioning" vertex="1">
+          <mxGeometry height="47.2" width="171.6" x="1015" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="t22" parent="1" style="text;html=1;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=13;fontColor=light-dark(#FFFFFF,#FFFFFF);fontStyle=0;" value="Provide Materials for&lt;br&gt;Production" vertex="1">
+          <mxGeometry height="35.2" width="171.6" x="1015" y="250.2" as="geometry" />
+        </mxCell>
+        <mxCell id="h23" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=15;whiteSpace=wrap;html=1;strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fillColor=#FFA600;" value="" vertex="1">
+          <mxGeometry height="115" width="250" x="1220" y="185" as="geometry" />
+        </mxCell>
+        <mxCell id="n24" parent="1" style="ellipse;aspect=fixed;whiteSpace=wrap;html=1;fillColor=none;strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=0.9;fontColor=light-dark(#FFFFFF,#FFFFFF);fontStyle=1;fontSize=18;fontFamily=Aptos,Helvetica,Arial,sans-serif;" value="5" vertex="1">
+          <mxGeometry height="35" width="35" x="1230" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="t25" parent="1" style="text;html=1;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=18;fontColor=light-dark(#FFFFFF,#FFFFFF);fontStyle=1;" value="Production" vertex="1">
+          <mxGeometry height="35" width="172.4" x="1275" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="t26" parent="1" style="text;html=1;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=13;fontColor=light-dark(#FFFFFF,#FFFFFF);fontStyle=0;" value="Transform Materials into&lt;br&gt;Finished Goods" vertex="1">
+          <mxGeometry height="35.2" width="172.4" x="1275" y="250.2" as="geometry" />
+        </mxCell>
+        <mxCell id="h27" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=15;whiteSpace=wrap;html=1;strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fillColor=#FFA600;" value="" vertex="1">
+          <mxGeometry height="115" width="250" x="1480" y="185" as="geometry" />
+        </mxCell>
+        <mxCell id="n28" parent="1" style="ellipse;aspect=fixed;whiteSpace=wrap;html=1;fillColor=none;strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=0.9;fontColor=light-dark(#FFFFFF,#FFFFFF);fontStyle=1;fontSize=18;fontFamily=Aptos,Helvetica,Arial,sans-serif;" value="6" vertex="1">
+          <mxGeometry height="35" width="35" x="1490" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="t29" parent="1" style="text;html=1;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=18;fontColor=light-dark(#FFFFFF,#FFFFFF);fontStyle=1;" value="Outbound" vertex="1">
+          <mxGeometry height="35" width="179.2" x="1535" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="t30" parent="1" style="text;html=1;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=13;fontColor=light-dark(#FFFFFF,#FFFFFF);fontStyle=0;" value="Deliver Products to the&lt;br&gt;Customer" vertex="1">
+          <mxGeometry height="35.2" width="179.2" x="1535" y="250.2" as="geometry" />
+        </mxCell>
+        <mxCell id="m32" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.8;" value="" vertex="1">
+          <mxGeometry height="155" width="5.2" x="45" y="335" as="geometry" />
+        </mxCell>
+        <mxCell id="r33" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=21;whiteSpace=wrap;html=1;fillColor=#404040;strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fontColor=light-dark(#FFFFFF,#FFFFFF);fontStyle=1;fontSize=18;fontFamily=Aptos,Helvetica,Arial,sans-serif;" value="Supplier Perspective" vertex="1">
+          <mxGeometry height="155" width="115" x="55" y="505" as="geometry" />
+        </mxCell>
+        <mxCell id="m34" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.8;" value="" vertex="1">
+          <mxGeometry height="155" width="5.2" x="45" y="505" as="geometry" />
+        </mxCell>
+        <mxCell id="r35" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=21;whiteSpace=wrap;html=1;fillColor=#404040;strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fontColor=light-dark(#FFFFFF,#FFFFFF);fontStyle=1;fontSize=18;fontFamily=Aptos,Helvetica,Arial,sans-serif;" value="Parallel Processes" vertex="1">
+          <mxGeometry height="100" width="115" x="55" y="675" as="geometry" />
+        </mxCell>
+        <mxCell id="m36" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.8;" value="" vertex="1">
+          <mxGeometry height="100" width="5.2" x="45" y="675" as="geometry" />
+        </mxCell>
+        <mxCell id="su38" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=21;whiteSpace=wrap;html=1;fillColor=light-dark(#000000,transparent);strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fontColor=light-dark(#FFFFFF,#FFFFFF);fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=16;align=left;verticalAlign=top;spacingLeft=0;spacingTop=3;spacingRight=2;" value="&lt;ul style=&quot;margin:0;padding-left:28px;line-height:1.2;&quot;&gt;&lt;li&gt;Review Customer Forecast&lt;/li&gt;&lt;li&gt;Assess Demand vs. Capacity&lt;/li&gt;&lt;li&gt;Derive Material Requirements&lt;/li&gt;&lt;li&gt;Identify Critical Orders&lt;/li&gt;&lt;/ul&gt;" vertex="1">
+          <mxGeometry height="155" width="250" x="180" y="505" as="geometry" />
+        </mxCell>
+        <mxCell id="pp39" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=21;whiteSpace=wrap;html=1;fillColor=light-dark(#000000,transparent);strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fontColor=light-dark(#FFFFFF,#FFFFFF);fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=16;align=center;verticalAlign=middle;fontStyle=1;spacingLeft=8;spacingRight=8;" value="Material Planning&lt;br&gt;S&amp;amp;OP / Demand-Capacity Alignment" vertex="1">
+          <mxGeometry height="100" width="250" x="180" y="675" as="geometry" />
+        </mxCell>
+        <mxCell id="cu40" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=21;whiteSpace=wrap;html=1;fillColor=light-dark(#000000,transparent);strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fontColor=light-dark(#FFFFFF,#FFFFFF);fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=16;align=left;verticalAlign=top;spacingLeft=0;spacingTop=3;spacingRight=2;" value="&lt;ul style=&quot;margin:0;padding-left:28px;line-height:1.2;&quot;&gt;&lt;li&gt;Review Call-Offs&lt;/li&gt;&lt;li&gt;Validate Shortage Capacity&lt;/li&gt;&lt;li&gt;Check Data Consistency&lt;/li&gt;&lt;li&gt;Assess Potential Shortages&lt;/li&gt;&lt;/ul&gt;" vertex="1">
+          <mxGeometry height="155" width="250" x="440" y="335" as="geometry" />
+        </mxCell>
+        <mxCell id="su41" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=21;whiteSpace=wrap;html=1;fillColor=light-dark(#000000,transparent);strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fontColor=light-dark(#FFFFFF,#FFFFFF);fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=16;align=left;verticalAlign=top;spacingLeft=0;spacingTop=3;spacingRight=2;" value="&lt;ul style=&quot;margin:0;padding-left:28px;line-height:1.2;&quot;&gt;&lt;li&gt;Receive and Review Call-Offs&lt;/li&gt;&lt;li&gt;Assess Demand Changes&lt;/li&gt;&lt;li&gt;Validate Delivery Commitments&lt;/li&gt;&lt;li&gt;Prepare Shortage Notifications&lt;/li&gt;&lt;/ul&gt;" vertex="1">
+          <mxGeometry height="155" width="250" x="440" y="505" as="geometry" />
+        </mxCell>
+        <mxCell id="pp42" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=21;whiteSpace=wrap;html=1;fillColor=light-dark(#000000,transparent);strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fontColor=light-dark(#FFFFFF,#FFFFFF);fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=16;align=center;verticalAlign=middle;fontStyle=1;spacingLeft=8;spacingRight=8;" value="Criticality Assessment&lt;br&gt;Customer Logistics&lt;br&gt;Escalation Preparation" vertex="1">
+          <mxGeometry height="100" width="250" x="440" y="675" as="geometry" />
+        </mxCell>
+        <mxCell id="cu43" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=21;whiteSpace=wrap;html=1;fillColor=light-dark(#000000,transparent);strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fontColor=light-dark(#FFFFFF,#FFFFFF);fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=16;align=left;verticalAlign=top;spacingLeft=0;spacingTop=3;spacingRight=2;" value="&lt;ul style=&quot;margin:0;padding-left:28px;line-height:1.2;&quot;&gt;&lt;li&gt;Monitor Delivery Status&lt;/li&gt;&lt;li&gt;Track Goods Receipts&lt;/li&gt;&lt;li&gt;Clarify Issues with Suppliers&lt;/li&gt;&lt;li&gt;Assess Root Cause and Criticality&lt;/li&gt;&lt;/ul&gt;" vertex="1">
+          <mxGeometry height="155" width="250" x="700" y="335" as="geometry" />
+        </mxCell>
+        <mxCell id="su44" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=21;whiteSpace=wrap;html=1;fillColor=light-dark(#000000,transparent);strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fontColor=light-dark(#FFFFFF,#FFFFFF);fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=16;align=left;verticalAlign=top;spacingLeft=0;spacingTop=3;spacingRight=2;" value="&lt;ul style=&quot;margin:0;padding-left:28px;line-height:1.2;&quot;&gt;&lt;li&gt;Monitor Tier-N Deliveries&lt;/li&gt;&lt;li&gt;Track Goods Receipts&lt;/li&gt;&lt;li&gt;Consolidate ETA and Inventory Information&lt;/li&gt;&lt;li&gt;Escalate to Sub-Suppliers&lt;/li&gt;&lt;/ul&gt;" vertex="1">
+          <mxGeometry height="155" width="250" x="700" y="505" as="geometry" />
+        </mxCell>
+        <mxCell id="pp45" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=21;whiteSpace=wrap;html=1;fillColor=light-dark(#000000,transparent);strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fontColor=light-dark(#FFFFFF,#FFFFFF);fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=16;align=center;verticalAlign=middle;fontStyle=1;spacingLeft=8;spacingRight=8;" value="Evaluate Alternatives&lt;br&gt;ETA Consolidation&lt;br&gt;Procurement / Supplier Management" vertex="1">
+          <mxGeometry height="100" width="250" x="700" y="675" as="geometry" />
+        </mxCell>
+        <mxCell id="cu46" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=21;whiteSpace=wrap;html=1;fillColor=light-dark(#000000,transparent);strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fontColor=light-dark(#FFFFFF,#FFFFFF);fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=16;align=left;verticalAlign=top;spacingLeft=0;spacingTop=3;spacingRight=2;" value="&lt;ul style=&quot;margin:0;padding-left:28px;line-height:1.08;&quot;&gt;&lt;li&gt;Shortage Management&lt;/li&gt;&lt;li&gt;Coordinate Mitigation Measures&lt;/li&gt;&lt;li&gt;Replan Volumes and Delivery Dates&lt;/li&gt;&lt;li&gt;Evaluate Scenarios&lt;/li&gt;&lt;li&gt;Request Supply Chain Visibility (N-Tier)&lt;/li&gt;&lt;/ul&gt;" vertex="1">
+          <mxGeometry height="155" width="250" x="960" y="335" as="geometry" />
+        </mxCell>
+        <mxCell id="su47" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=21;whiteSpace=wrap;html=1;fillColor=light-dark(#000000,transparent);strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fontColor=light-dark(#FFFFFF,#FFFFFF);fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=16;align=left;verticalAlign=top;spacingLeft=0;spacingTop=3;spacingRight=2;" value="&lt;ul style=&quot;margin:0;padding-left:28px;line-height:1.2;&quot;&gt;&lt;li&gt;Provide Materials for Production&lt;/li&gt;&lt;li&gt;Prioritize Critical Materials&lt;/li&gt;&lt;li&gt;Replan Volumes and Delivery Dates&lt;/li&gt;&lt;li&gt;Initiate Special Logistics Measures&lt;/li&gt;&lt;/ul&gt;" vertex="1">
+          <mxGeometry height="155" width="250" x="960" y="505" as="geometry" />
+        </mxCell>
+        <mxCell id="pp48" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=21;whiteSpace=wrap;html=1;fillColor=light-dark(#000000,transparent);strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fontColor=light-dark(#FFFFFF,#FFFFFF);fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=16;align=center;verticalAlign=middle;fontStyle=1;spacingLeft=8;spacingRight=8;" value="Scenario Analysis&lt;br&gt;Plant / Logistics / Procurement Alignment&lt;br&gt;Mitigation Measures" vertex="1">
+          <mxGeometry height="100" width="250" x="960" y="675" as="geometry" />
+        </mxCell>
+        <mxCell id="cu49" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=21;whiteSpace=wrap;html=1;fillColor=light-dark(#000000,transparent);strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fontColor=light-dark(#FFFFFF,#FFFFFF);fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=16;align=left;verticalAlign=top;spacingLeft=0;spacingTop=3;spacingRight=2;" value="&lt;ul style=&quot;margin:0;padding-left:28px;line-height:1.2;&quot;&gt;&lt;li&gt;Adjust Production Program&lt;/li&gt;&lt;li&gt;Modify Production Sequence&lt;/li&gt;&lt;li&gt;Reschedule Orders&lt;/li&gt;&lt;li&gt;Allocate Critical Parts&lt;/li&gt;&lt;li&gt;Prevent Production Downtime&lt;/li&gt;&lt;/ul&gt;" vertex="1">
+          <mxGeometry height="155" width="250" x="1220" y="335" as="geometry" />
+        </mxCell>
+        <mxCell id="su50" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=21;whiteSpace=wrap;html=1;fillColor=light-dark(#000000,transparent);strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fontColor=light-dark(#FFFFFF,#FFFFFF);fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=16;align=left;verticalAlign=top;spacingLeft=0;spacingTop=3;spacingRight=2;" value="&lt;ul style=&quot;margin:0;padding-left:28px;line-height:1.2;&quot;&gt;&lt;li&gt;Adjust Production Program&lt;/li&gt;&lt;li&gt;Manage Capacity and Production Lines&lt;/li&gt;&lt;li&gt;Prioritize Customer Orders&lt;/li&gt;&lt;li&gt;Maintain Supply Capability&lt;/li&gt;&lt;li&gt;Update PPO, Delivery&lt;/li&gt;&lt;/ul&gt;" vertex="1">
+          <mxGeometry height="155" width="250" x="1220" y="505" as="geometry" />
+        </mxCell>
+        <mxCell id="pp51" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=21;whiteSpace=wrap;html=1;fillColor=light-dark(#000000,transparent);strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fontColor=light-dark(#FFFFFF,#FFFFFF);fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=16;align=center;verticalAlign=middle;fontStyle=1;spacingLeft=8;spacingRight=8;" value="Crisis Management&lt;br&gt;Contingency Scenarios&lt;br&gt;Special Logistics Measures" vertex="1">
+          <mxGeometry height="100" width="250" x="1220" y="675" as="geometry" />
+        </mxCell>
+        <mxCell id="cu52" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=21;whiteSpace=wrap;html=1;fillColor=light-dark(#000000,transparent);strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fontColor=light-dark(#FFFFFF,#FFFFFF);fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=16;align=left;verticalAlign=top;spacingLeft=0;spacingTop=3;spacingRight=2;" value="&lt;ul style=&quot;margin:0;padding-left:28px;line-height:1.2;&quot;&gt;&lt;li&gt;Monitor Outbound Logistics&lt;/li&gt;&lt;li&gt;Assess Delivery Status&lt;/li&gt;&lt;li&gt;Prioritize Customers and Markets&lt;/li&gt;&lt;li&gt;Coordinate Follow-Up Communication&lt;/li&gt;&lt;li&gt;Report Supply Capability&lt;/li&gt;&lt;/ul&gt;" vertex="1">
+          <mxGeometry height="155" width="250" x="1480" y="335" as="geometry" />
+        </mxCell>
+        <mxCell id="su53" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=21;whiteSpace=wrap;html=1;fillColor=light-dark(#000000,transparent);strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fontColor=light-dark(#FFFFFF,#FFFFFF);fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=16;align=left;verticalAlign=top;spacingLeft=0;spacingTop=3;spacingRight=2;" value="&lt;ul style=&quot;margin:0;padding-left:28px;line-height:1.2;&quot;&gt;&lt;li&gt;Manage Customer Deliveries&lt;/li&gt;&lt;li&gt;Update Delivery Information&lt;/li&gt;&lt;li&gt;Communicate Days of Supply&lt;/li&gt;&lt;li&gt;Customer Communication and Escalation&lt;/li&gt;&lt;/ul&gt;" vertex="1">
+          <mxGeometry height="155" width="250" x="1480" y="505" as="geometry" />
+        </mxCell>
+        <mxCell id="pp54" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=21;whiteSpace=wrap;html=1;fillColor=light-dark(#000000,transparent);strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fontColor=light-dark(#FFFFFF,#FFFFFF);fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=16;align=center;verticalAlign=middle;fontStyle=1;spacingLeft=8;spacingRight=8;" value="Outbound Logistics&lt;br&gt;Customer Communication&lt;br&gt;Closure / Escalation" vertex="1">
+          <mxGeometry height="100" width="250" x="1480" y="675" as="geometry" />
+        </mxCell>
+        <mxCell id="z55" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=38;whiteSpace=wrap;html=1;fillColor=light-dark(#000000,transparent);strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.4;fontColor=light-dark(#FFFFFF,#FFFFFF);fontStyle=1;fontSize=25;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;spacingLeft=12;spacingRight=12;" value="The later deviations in supply capability are identified and addressed, the more extensive and complex mitigation measures become for both customers and suppliers." vertex="1">
+          <mxGeometry height="114.4" width="1679.8" x="50.2" y="796.2" as="geometry" />
+        </mxCell>
+        <mxCell id="r31" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=21;whiteSpace=wrap;html=1;fillColor=#404040;strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fontColor=light-dark(#FFFFFF,#FFFFFF);fontStyle=1;fontSize=18;fontFamily=Aptos,Helvetica,Arial,sans-serif;" value="Customer Perspective" vertex="1">
+          <mxGeometry height="155" width="115" x="55" y="335" as="geometry" />
+        </mxCell>
+        <mxCell id="cu37" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=21;whiteSpace=wrap;html=1;fillColor=light-dark(#000000,transparent);strokeColor=light-dark(#FFFFFF,#FFFFFF);strokeWidth=1.1;fontColor=light-dark(#FFFFFF,#FFFFFF);fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=16;align=left;verticalAlign=top;spacingLeft=0;spacingTop=3;spacingRight=2;" value="&lt;ul style=&quot;margin:0;padding-left:28px;line-height:1.2;&quot;&gt;&lt;li&gt;Rolling Forecast&lt;/li&gt;&lt;li&gt;Production Program&lt;/li&gt;&lt;li&gt;Material Demand&lt;/li&gt;&lt;li&gt;DCM Capacity Alignment&lt;/li&gt;&lt;/ul&gt;" vertex="1">
+          <mxGeometry height="155" width="250" x="180" y="335" as="geometry" />
+        </mxCell>
+        <mxCell id="t3" parent="1" style="text;html=1;align=center;verticalAlign=top;spacing=0;whiteSpace=nowrap;fontFamily=Aptos,Helvetica,Arial,sans-serif;fontSize=18;fontColor=#B3CB2D;fontStyle=1;" value="DCM | Supporting Demand-Capacity Alignment" vertex="1">
+          <mxGeometry height="25.6" width="510" x="180" y="116" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
