@@ -63,7 +63,7 @@ that writes runs from `main` and only handles the build's output.
 |---|---|---|---|
 | `verify-build.yaml` (Build pull request preview) | push to a pull request to `main` that changes the website, or started by `/preview` for a pull request to another branch | runs it, without write access, and without the npm cache when started by `/preview` | builds the pruned preview, uploads the artifacts `pr-preview` and `pr-number` (kept 90 days) |
 | `deploy-pr-preview.yaml` | build succeeded, or started by `/preview` | no | downloads the artifact and publishes it to `gh-pages` under `pr/<number>/`, updates the comments |
-| `pr-preview-command.yaml` | a committer's comment starting with `/preview` | no | starts the deploy with `pr_number` and `replace`, or the build when the current commit has none (pull requests to another branch than `main`), or with `/preview rebuild` re-runs an expired build; reacts 🚀 or 😕 |
+| `pr-preview-command.yaml` | a committer's comment starting with `/preview` | no | starts the deploy with `pr_number` and `replace`, or the build when the current commit has none (pull requests to another branch than `main`), or with `/preview rebuild` re-runs an expired build, or with `/preview full` starts a full build; reacts 🚀 or 😕 |
 | `cleanup-pr-preview.yaml` | pull request closed, daily, by hand | no | removes previews of closed pull requests and deletes their builds |
 | `update-gh-pages.sh` | called by the workflows above | no | applies one change to `gh-pages`, checks the space, retries if another workflow pushed first |
 
@@ -133,8 +133,18 @@ sequenceDiagram
 
 - `/preview rebuild` builds the pull request again when its saved build has expired (builds are kept for 90 days). The
   build publishes the preview when it has finished.
-- There is no size limit for a single preview: a large preview (for example a change to a component, which keeps every
-  page) is published if it fits, and otherwise gets the table of previews to replace.
+- `/preview full` builds a full preview of the current commit, for any pull request (also one to `main`): for changes
+  outside the content folders it keeps every page except the older KIT releases, not only the pages that use the
+  changed files (see [What the preview contains](#what-the-preview-contains)). Use it when a change to the
+  configuration, the global styles or the theme should be checked on other pages. A full preview is several hundred MB,
+  so it is never built on push, and it is built every time it is asked for: it is a manual run of "Build pull request
+  preview" with the input `scope=full` (its name ends in `; full)`), which publishes itself like the build of a stacked
+  pull request. It has a concurrency group of its own, so it never cancels the build of a push (with the required
+  check). The next push publishes the focused preview again, and so do `/preview` and `/preview rebuild`, which only
+  use focused builds. `/preview full replace <number>` builds it in place of the preview of pull request `<number>`;
+  when there is no space, the table of previews offers that command.
+- There is no size limit for a single preview: a large preview (for example `/preview full`) is published if it fits,
+  and otherwise gets the table of previews to replace.
 - `/preview status` answers with the current state: the latest commit, its build (with the step it is at while it runs)
   and the published preview (up to date, or which older commit it shows). It starts nothing and also works on closed
   pull requests.
@@ -271,11 +281,22 @@ live website:
      pages of its folder,
    - a change inside a KIT keeps that whole KIT in that version,
    - blog lists, tags and feeds are kept only if the pull request changes that blog, and only their first page,
-   - a change outside the content folders (components, styles, `data/`, `static/`, configuration) can affect every
-     page, so it keeps all pages except the older KIT releases,
+   - a changed React page (`src/pages/`) keeps itself, and every page (React or Markdown) that imports a changed file,
+     directly or through other files, is kept too: a change to a component, a stylesheet or a file in `data/` keeps
+     the pages that use it. The script follows `import`, `export ... from`, `require()` and the `@import`/`@use` of
+     stylesheets, with relative paths and `@site/...`,
+   - a change outside the content folders that no page imports (configuration, global styles in `src/css/`, the theme
+     in `src/theme/`, `static/`) can affect any page, but the preview stays **focused**: it only keeps the pages
+     above and the home page. A full preview of such a change used to keep all pages except the older KIT releases,
+     which was several hundred MB per pull request (PR #1655, which adds the `/Products` pages and changes the
+     navbar and the global styles: 470 MB in a local build, 708 MB in CI, instead of 32 MB now) and pushed the other
+     previews off GitHub Pages. The preview comment says when such files changed, and committers can then ask for
+     the full preview with `/preview full` (`--scope full`),
    - changes that do not end up on the website (`.github/`, `README.md`, ...) only keep the home page.
 
-   It writes the affected pages to `.preview-pages.json`; the preview comment links them.
+   It writes the affected pages to `.preview-pages.json`; the preview comment links them. `.preview-info.json` holds
+   the scope (`focused` or `full`) and the number of changed files outside the content folders that no kept page
+   uses; the preview comment reads only these two values from this untrusted file.
 
    Images, downloads and large static files that the pull request does not change are then taken out of the preview
    as well: the kept pages load them from the live website (`/pr/<number>/assets/images/x-<hash>.png` becomes
@@ -288,7 +309,8 @@ live website:
    live website. Navigating inside the preview to a removed page also ends there: Docusaurus cannot load the page
    and reloads it. The preview's announcement bar tells visitors which pull request they are looking at.
 
-A preview with only content changes is a few dozen MB instead of over 1 GB.
+A preview with only content changes, or a focused preview of a change to configuration, components or styles, is a
+few dozen MB instead of over 1 GB.
 
 ### Space on GitHub Pages
 

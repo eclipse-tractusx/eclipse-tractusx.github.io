@@ -49,6 +49,20 @@ function readChangedPages(file) {
   }
 }
 
+// Reads the scope of the preview from the untrusted .preview-info.json of the
+// build (see utils/prune-preview.js): only "full" or "focused" and a count.
+function readPreviewInfo(file) {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return {
+      scope: parsed?.scope === 'full' ? 'full' : 'focused',
+      unseen: Number.isInteger(parsed?.unseen) && parsed.unseen > 0 ? Math.min(parsed.unseen, 100000) : 0,
+    };
+  } catch {
+    return { scope: 'focused', unseen: 0 };
+  }
+}
+
 function isSha(sha) {
   return typeof sha === 'string' && /^[0-9a-f]{40}$/.test(sha);
 }
@@ -93,7 +107,9 @@ function parsePreviews(list) {
 //              newer or replaced; replacedBy names the pull request for newer
 //              and replaced)
 // pagesPending marks a published preview that GitHub Pages did not serve yet.
-function render({ repo, prNumber, state, headSha, previousSha, runUrl, pagesFile, previewMb, space, reason, replacedBy, previews, neededMb, pagesPending = false, now = new Date() }) {
+// infoFile (published) and scope (no-space) tell a full preview (/preview full)
+// from the focused one.
+function render({ repo, prNumber, state, headSha, previousSha, runUrl, pagesFile, infoFile, scope, previewMb, space, reason, replacedBy, previews, neededMb, pagesPending = false, now = new Date() }) {
   const url = `${SITE}/pr/${prNumber}/`;
   const lines = [MARKER, '## 🔍 Pull request preview', ''];
   const sha = isSha(headSha) ? headSha : null;
@@ -109,12 +125,30 @@ function render({ repo, prNumber, state, headSha, previousSha, runUrl, pagesFile
     if (sha) {
       lines.push(`📌 **Commit:** ${commitLink(repo, prNumber, sha)} · ${updated}${build}`, '');
     }
-    lines.push(pages.length > 0 ? 'The preview only contains the pages this pull request changes:' : 'This pull request does not change any page of the website.');
+    const info = readPreviewInfo(infoFile);
+    if (info.scope === 'full') {
+      lines.push(
+        '📚 **Full preview** (`/preview full`): it contains every page, not only the ones this pull request changes. The next push publishes the focused preview again.',
+        '',
+      );
+    }
+    const intro =
+      info.scope === 'full'
+        ? 'The pages this pull request changes:'
+        : 'The preview only contains the pages this pull request changes:';
+    lines.push(pages.length > 0 ? intro : 'This pull request does not change any page of the website.');
     if (pages.length > 0) {
       lines.push('', ...pages.slice(0, MAX_LISTED_PAGES).map((page) => `- [\`${page}\`](${url}${page.slice(1)})`));
       if (pages.length > MAX_LISTED_PAGES) {
         lines.push(`- … and ${pages.length - MAX_LISTED_PAGES} more`);
       }
+    }
+    if (info.scope === 'focused' && info.unseen > 0) {
+      const files = info.unseen === 1 ? '1 file' : `${info.unseen} files`;
+      lines.push(
+        '',
+        `🔎 **Focused preview:** this pull request also changes ${files} outside the content folders that none of these pages uses (configuration, global styles, theme, static files, ...). They may change other pages too, which this preview leaves out. Committers can comment \`/preview full\` for a preview with every page; it is several hundred MB.`,
+      );
     }
     lines.push(
       '',
@@ -126,13 +160,21 @@ function render({ repo, prNumber, state, headSha, previousSha, runUrl, pagesFile
       '',
     );
     const others = parsePreviews(previews).filter((other) => other.number !== prNumber);
+    // A full preview is built again by its replace command.
+    const command = scope === 'full' ? '/preview full replace' : '/preview replace';
+    if (scope === 'full') {
+      lines.push(
+        'This was a full preview (`/preview full`). Comment `/preview` to publish the focused preview instead, which is much smaller.',
+        '',
+      );
+    }
     if (others.length > 0) {
       lines.push(
-        '♻️ **Make space:** comment `/preview replace <number>` to remove one of these previews and publish this one in its place (oldest first):',
+        `♻️ **Make space:** comment \`${command} <number>\` to remove one of these previews and publish this one in its place (oldest first):`,
         '',
         '| Pull request | Size | Command |',
         '|---|---:|---|',
-        ...others.map((other) => `| #${other.number} | ${other.mb} MB | \`/preview replace ${other.number}\` |`),
+        ...others.map((other) => `| #${other.number} | ${other.mb} MB | \`${command} ${other.number}\` |`),
         '',
       );
     }
@@ -409,6 +451,6 @@ async function updateStatusComments({ github, context, core, prNumber, statusId,
 }
 
 module.exports = {
-  MARKER, LABEL, render, update, syncLabel, numbers, readChangedPages, parsePreviews, notifyReplaced, notifyEvicted,
+  MARKER, LABEL, render, update, syncLabel, numbers, readChangedPages, readPreviewInfo, parsePreviews, notifyReplaced, notifyEvicted,
   PENDING_MARKER, renderProgress, statusBody, updateStatusComments, withImageFallback,
 };
