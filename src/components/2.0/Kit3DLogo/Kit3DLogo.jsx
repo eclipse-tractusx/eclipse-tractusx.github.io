@@ -143,7 +143,6 @@ const Kit3DLogo = ({ kitId, className = '', showDownload = false }) => {
     return null;
   }
 
-  const Logo = kitData.logo;
 
   // Size presets: label → [width, height]
   const sizePresets = {
@@ -399,7 +398,9 @@ const Kit3DLogo = ({ kitId, className = '', showDownload = false }) => {
             className={`${styles.logo3dLayer} ${styles.layer1}`}
             style={{ background: colors.gradients[0] }}
           >
-            <Logo 
+            <img
+              src={kitData.logo}
+              alt={`${kitData.name} logo`}
               style={{ 
                 width: `${logoSizePercent}%`, 
                 height: `${logoSizePercent}%` 
