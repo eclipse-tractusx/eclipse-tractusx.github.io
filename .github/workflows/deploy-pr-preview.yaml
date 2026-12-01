@@ -226,9 +226,10 @@ jobs:
           fi
           # A build started by /preview is named after the pull request, the
           # commit it built and the /preview request (see run-name in
-          # verify-build.yaml). The name is untrusted input like any other:
-          # every part must match exactly.
-          title_re='^Preview of pull request #([1-9][0-9]{0,9}) at ([0-9a-f]{40}) \(/preview by ([A-Za-z0-9-]{0,39}); comment ([0-9]{0,20}); status ([0-9]{0,20}); replace ([0-9]{0,10})\)$'
+          # verify-build.yaml); "; full" marks a full preview (/preview full).
+          # The name is untrusted input like any other: every part must match
+          # exactly.
+          title_re='^Preview of pull request #([1-9][0-9]{0,9}) at ([0-9a-f]{40}) \(/preview by ([A-Za-z0-9-]{0,39}); comment ([0-9]{0,20}); status ([0-9]{0,20}); replace ([0-9]{0,10})(; full)?\)$'
           pr_number="${INPUT_PR_NUMBER}"
           if [ "${EVENT_NAME}" = "workflow_run" ]; then
             run_id="${RUN_ID}"
@@ -283,9 +284,11 @@ jobs:
               --jq '.workflow_runs[0] | select(. != null) | "\(.id) \(.html_url)"')"
             if [ -z "${run}" ]; then
               # Pull requests to another branch than main are built by /preview.
+              # A full preview (/preview full) publishes itself when its build
+              # has finished; publishing again uses the focused build.
               run="$(gh api "repos/${REPO}/actions/workflows/verify-build.yaml/runs?event=workflow_dispatch&status=success&branch=${DEFAULT_BRANCH}&per_page=100" \
                 | jq -r --arg title "Preview of pull request #${INPUT_PR_NUMBER} at ${head_sha} (" \
-                  '[.workflow_runs[] | select(.display_title | startswith($title))][0] | select(. != null) | "\(.id) \(.html_url)"')"
+                  '[.workflow_runs[] | select((.display_title | startswith($title)) and (.display_title | endswith("; full)") | not))][0] | select(. != null) | "\(.id) \(.html_url)"')"
             fi
             if [ -n "${run}" ]; then
               run_id="${run%% *}"
@@ -373,6 +376,7 @@ jobs:
     outputs:
       state: ${{ steps.check.outputs.state }}
       mb: ${{ steps.size.outputs.mb }}
+      scope: ${{ steps.size.outputs.scope }}
       no-space: ${{ steps.publish.outputs.no-space }}
       needed-mb: ${{ steps.publish.outputs.needed-mb }}
       previews: ${{ steps.publish.outputs.previews }}
@@ -391,8 +395,8 @@ jobs:
     env:
       PR_NUMBER: ${{ needs.prepare.outputs.number }}
       # There is no size limit for a single preview: a large preview (for
-      # example a change to a component, which keeps every page) is published
-      # if it fits. If it does not, the comments show the table of previews to
+      # example a full preview from /preview full, which keeps every page) is
+      # published if it fits. If it does not, the comments show the table of previews to
       # replace, like for any other preview.
       # Previews of other pull requests are not removed automatically to make
       # space. When there is none left, the /preview status comment and the
@@ -462,14 +466,21 @@ jobs:
           run-id: ${{ needs.prepare.outputs.run-id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
+      # The scope is read from the build (untrusted): only "full" or "focused"
+      # is used, to word the comments (/preview full replace <number>).
       - name: Check preview size
         id: size
         if: steps.check.outputs.state == 'open'
         run: |
           set -euo pipefail
           size="$(du -sm ./preview | cut -f1)"
-          echo "::notice title=Preview size::The preview has ${size} MB."
-          echo "mb=${size}" >> "$GITHUB_OUTPUT"
+          scope="$(jq -r '.scope // empty' ./preview/.preview-info.json 2> /dev/null || true)"
+          [ "${scope}" = "full" ] || scope=focused
+          echo "::notice title=Preview size::The ${scope} preview has ${size} MB."
+          {
+            echo "mb=${size}"
+            echo "scope=${scope}"
+          } >> "$GITHUB_OUTPUT"
 
       # Replaces pr/<number> completely, so hashed assets of earlier pushes do
       # not pile up. Before pushing, the script checks the space left on GitHub
@@ -578,6 +589,7 @@ jobs:
           HEAD_SHA: ${{ needs.prepare.outputs.head-sha }}
           RUN_URL: ${{ needs.prepare.outputs.run-url }}
           PREVIEW_MB: ${{ steps.size.outputs.mb }}
+          SCOPE: ${{ steps.size.outputs.scope }}
           NO_SPACE: ${{ steps.publish.outputs.no-space }}
           NEEDED_MB: ${{ steps.publish.outputs.needed-mb }}
           PREVIEWS: ${{ steps.publish.outputs.previews }}
@@ -588,6 +600,8 @@ jobs:
           PREVIEWS_MB: ${{ steps.publish.outputs.previews-mb || steps.remove.outputs.previews-mb }}
           LIMIT_MB: ${{ steps.publish.outputs.limit-mb || steps.remove.outputs.limit-mb }}
           ONLINE: ${{ steps.verify.outputs.result }}
+          # A /preview command answers in its own status comment (job notify).
+          STATUS_COMMENT_ID: ${{ inputs.status_comment_id || needs.prepare.outputs.status-comment-id }}
         with:
           script: |
             const preview = require(`${process.env.GITHUB_WORKSPACE}/tools/.github/scripts/preview-comment.js`);
@@ -600,9 +614,17 @@ jobs:
               const removed = preview.numbers(env.REMOVED).includes(prNumber);
               await preview.update({ ...common, prNumber, state: 'removed', reason: 'closed', create: removed });
             } else if (env.NO_SPACE === 'true') {
-              await preview.update({ ...common, prNumber, state: 'no-space', previews: env.PREVIEWS, neededMb: env.NEEDED_MB });
+              const noSpace = { previews: env.PREVIEWS, neededMb: env.NEEDED_MB, scope: env.SCOPE };
+              const { previousState, url } = await preview.update({ ...common, prNumber, state: 'no-space', ...noSpace });
+              // The preview comment is edited in place, and GitHub does not
+              // notify about edits: a push that runs into a full GitHub Pages
+              // also gets a new comment with the table, once. Without a
+              // /preview command, nobody would see it otherwise.
+              if (previousState !== 'no-space' && !/^[1-9][0-9]{0,19}$/.test(env.STATUS_COMMENT_ID || '')) {
+                await preview.notifyNoSpace({ github, context, prNumber, headSha: env.HEAD_SHA, previewMb: env.PREVIEW_MB, ...noSpace, commentUrl: url });
+              }
             } else if (env.ONLINE !== 'removed') {
-              await preview.update({ ...common, prNumber, state: 'published', pagesFile: 'preview/.preview-pages.json', pagesPending: env.ONLINE === 'pending' });
+              await preview.update({ ...common, prNumber, state: 'published', pagesFile: 'preview/.preview-pages.json', infoFile: 'preview/.preview-info.json', pagesPending: env.ONLINE === 'pending' });
             }
 
             for (const number of preview.numbers(env.REPLACED)) {
@@ -661,6 +683,7 @@ jobs:
           DEPLOY_RESULT: ${{ needs.deploy.result }}
           PR_STATE: ${{ needs.deploy.outputs.state }}
           PREVIEW_MB: ${{ needs.deploy.outputs.mb }}
+          SCOPE: ${{ needs.deploy.outputs.scope }}
           NO_SPACE: ${{ needs.deploy.outputs.no-space }}
           NEEDED_MB: ${{ needs.deploy.outputs.needed-mb }}
           PREVIEWS: ${{ needs.deploy.outputs.previews }}
@@ -701,17 +724,16 @@ jobs:
               text = '😕 The preview was not published: the pull request is closed.';
             } else if (env.NO_SPACE === 'true') {
               [step, failed] = [2, true];
-              const others = preview.parsePreviews(env.PREVIEWS).filter((other) => other.number !== prNumber);
               const needed = /^\d+$/.test(env.NEEDED_MB || '') ? ` It needs ${env.NEEDED_MB} MB more.` : '';
-              text = others.length === 0
-                ? `💾 The preview${sha} was not published: GitHub Pages has no space left for it, even without other previews.${needed}`
-                : [
-                    `💾 The preview${sha} was not published: GitHub Pages has no space left.${needed} Choose a preview to remove and comment its command; this preview is then published in its place, without building again (oldest first):`,
-                    '',
-                    '| Pull request | Size | Command |',
-                    '|---|---:|---|',
-                    ...others.map((other) => `| #${other.number} | ${other.mb} MB | \`/preview replace ${other.number}\` |`),
-                  ].join('\n');
+              // A full preview (/preview full) is built again with the replace
+              // command; the saved build of a push is the focused preview.
+              const full = env.SCOPE === 'full';
+              const command = full ? '/preview full replace' : '/preview replace';
+              const what = full ? 'the full preview is then built again and published in its place.' : 'this preview is then published in its place, without building again.';
+              const table = preview.spaceTable({ prNumber, previews: env.PREVIEWS, neededMb: env.NEEDED_MB, command });
+              text = table.length === 0
+                ? `💾 The preview${sha} was not published: GitHub Pages has no space left for it, even without other previews.${needed}${full ? ' Comment `/preview` for the focused preview, which is much smaller.' : ''}`
+                : [`💾 The preview${sha} was not published: GitHub Pages has no space left.${needed} When you replace a preview, ${what}`, '', ...table].join('\n').trim();
             } else if (env.ONLINE === 'removed') {
               [step, failed] = [3, true];
               text = '😕 The preview was published, but removed again right after by another deployment. Comment `/preview` to publish it again without a rebuild.';
