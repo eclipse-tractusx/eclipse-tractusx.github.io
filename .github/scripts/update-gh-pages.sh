@@ -60,7 +60,8 @@
 #   removed-previews   previews removed on request (remove mode), space separated
 #   evicted-previews   previews removed to stay within the space limit
 #   no-space           "true" if the preview did not fit and was not published
-#   needed-mb          with no-space: how many MB more the preview needs
+#   needed-mb          with no-space: how many MB of other previews must be removed
+#                      for the preview to fit (previews it was to replace included)
 #   replaced-previews  previews removed through REPLACE_PREVIEWS
 #   previews           the other previews as "<pr-number>:<MB>", oldest first
 #   deployed-at        preview mode: content of pr/<pr-number>/.deployed-at that was
@@ -252,11 +253,13 @@ enforce_space_limit() {
   if [ "${mode}" = "preview" ] && [ "${evict}" = "none" ]; then
     previews_mb="$(previews_size_mb)"
     if [ "${previews_mb}" -gt "${budget_mb}" ]; then
-      needed_mb=$(( previews_mb - budget_mb ))
-      echo "::notice title=No space for the preview::The preview of pull request ${pr_number} needs ${needed_mb} MB more than GitHub Pages has left. It is not published; replace another preview with /preview replace <number>."
       rm -rf "pr/${pr_number}"
       rmdir pr 2> /dev/null || true
       restore_replaced_previews
+      # Counted with the previews it was going to replace back in place, so
+      # replacing one preview of at least needed-mb makes space for it.
+      needed_mb=$(( $(previews_size_mb) + own_mb - budget_mb ))
+      echo "::notice title=No space for the preview::The preview of pull request ${pr_number} needs ${needed_mb} MB more than GitHub Pages has left. It is not published; replace another preview with /preview replace <number>, or remove one with /preview delete in its pull request."
       no_space=true
       return 0
     fi
