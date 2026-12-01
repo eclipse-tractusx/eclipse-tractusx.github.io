@@ -92,11 +92,11 @@ function KindGroups({ items, activity }) {
   );
 }
 
-// Small groups sit side by side: each group asks for room for its own number of cards.
+// Every group uses the same grid, so cards have the same size across groups and categories.
 function KindGroup({ kind, activity }) {
   const Icon = KIND_ICONS[kind.id];
   return (
-    <div className={styles.kindGroup} style={{ '--cards': kind.items.length }}>
+    <div className={clsx(styles.kindGroup, kind.id === 'deprecated' && styles.kindGroupDeprecated)}>
       <div className={styles.kindHeader}>
         {Icon && <Icon className={styles.kindHeaderIcon} />}
         <h4 className={styles.kindTitle}>{kind.plural}</h4>
@@ -108,7 +108,9 @@ function KindGroup({ kind, activity }) {
             key={product.id}
             product={product}
             activity={activity.get(product.id)}
-            showKind={false}
+            // In the deprecated group the header already says so; the card shows its type instead.
+            showKind={kind.id === 'deprecated'}
+            showActivity={kind.id !== 'deprecated'}
           />
         ))}
       </div>

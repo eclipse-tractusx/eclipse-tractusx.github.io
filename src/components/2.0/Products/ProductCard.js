@@ -172,7 +172,7 @@ export function AvatarStack({ committers }) {
   );
 }
 
-export default function ProductCard({ product, activity, showKind = true }) {
+export default function ProductCard({ product, activity, showKind = true, showActivity = true }) {
   const status = activity || fallbackActivity(product);
   const repoCount = product.repositories.length;
   const agentNames = product.agents.map((agent) => agent.name).join(', ');
@@ -201,7 +201,7 @@ export default function ProductCard({ product, activity, showKind = true }) {
         <ProductMark product={product} className={styles.cardMedia} />
         <div className={styles.cardContent}>
           <div className={styles.cardTitleRow}>
-            <h3 className={styles.cardTitle}>
+            <h3 className={styles.cardTitle} title={product.name}>
               <Link to={detailUrl} className={styles.cardLink}>
                 {product.name}
               </Link>
@@ -214,13 +214,10 @@ export default function ProductCard({ product, activity, showKind = true }) {
             )}
           </div>
           <div className={styles.cardTags}>
-            {getKinds(product)
-              .filter((kindId, index) => showKind || index > 0)
-              .map((kindId) => (
-                <KindLabel key={kindId} kind={kindId} />
-              ))}
+            {/* One row of tags: the main type only where no group header gives it already. */}
+            {showKind && <KindLabel kind={getKinds(product)[0]} />}
             <MaturityBadge maturity={product.maturity} />
-            <ActivityBadge activity={status} />
+            {showActivity && <ActivityBadge activity={status} />}
           </div>
           <p className={styles.cardDescription}>{product.description}</p>
           <div className={styles.cardMetaRow}>

@@ -27,6 +27,7 @@ import ScienceIcon from '@mui/icons-material/ScienceRounded';
 import BusinessCenterIcon from '@mui/icons-material/BusinessCenterOutlined';
 import StorefrontIcon from '@mui/icons-material/StorefrontOutlined';
 import CodeIcon from '@mui/icons-material/CodeRounded';
+import WarningAmberIcon from '@mui/icons-material/WarningAmberRounded';
 import DnsIcon from '@mui/icons-material/DnsOutlined';
 import ApartmentIcon from '@mui/icons-material/ApartmentOutlined';
 import UploadFileIcon from '@mui/icons-material/UploadFileOutlined';
@@ -80,6 +81,7 @@ export const KIND_ICONS = {
   tooling: BuildIcon,
   demonstrator: SlideshowIcon,
   documentation: MenuBookIcon,
+  deprecated: WarningAmberIcon,
 };
 
 export function getKind(kindId) {
@@ -172,14 +174,26 @@ export function sortProducts(list) {
   );
 }
 
-/** The products of a list grouped by kind, in kind order; kinds without products are left out. */
+/** The group that collects deprecated products at the end of a list, whatever their kind. */
+export const DEPRECATED_GROUP = {
+  id: 'deprecated',
+  plural: 'Deprecated',
+  description: 'Proposed for deprecation under TRG 7.09. Kept here until the repositories are archived.',
+};
+
+/**
+ * The products of a list grouped by their main kind, in kind order, with the deprecated
+ * products of every kind in one group at the end. Groups without products are left out.
+ */
 export function groupByKind(list) {
-  return productKinds
-    .map((kind) => ({
+  const living = list.filter((product) => !isDeprecated(product));
+  return [
+    ...productKinds.map((kind) => ({
       ...kind,
-      items: sortProducts(list.filter((product) => getKinds(product)[0] === kind.id)),
-    }))
-    .filter((group) => group.items.length > 0);
+      items: sortProducts(living.filter((product) => getKinds(product)[0] === kind.id)),
+    })),
+    { ...DEPRECATED_GROUP, items: sortProducts(list.filter(isDeprecated)) },
+  ].filter((group) => group.items.length > 0);
 }
 
 export function getCategory(categoryId) {
