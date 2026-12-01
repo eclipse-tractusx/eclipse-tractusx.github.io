@@ -310,8 +310,24 @@ jobs:
           echo "Files changed by the pull request: $(wc -l < "${RUNNER_TEMP}/changed-files.txt")"
           node .preview-tools/utils/prune-preview.js --changed-files "${RUNNER_TEMP}/changed-files.txt" --scope "${PREVIEW_SCOPE}"
 
+      # A build of a push is published by "Deploy pull request preview" once
+      # this run has finished (the job "Publish" here only runs for builds that
+      # /preview started). Its result, also "GitHub Pages is full" with the
+      # previews to replace, goes into the preview comment of the pull request.
       - name: Report preview size
-        run: echo "::notice title=Preview size::$(du -sh ./build | cut -f1) with $(jq length ./build/.preview-pages.json) changed pages (${PREVIEW_SCOPE} preview)"
+        env:
+          SERVER_URL: ${{ github.server_url }}
+          REPO: ${{ github.repository }}
+        run: |
+          echo "::notice title=Preview size::$(du -sh ./build | cut -f1) with $(jq length ./build/.preview-pages.json) changed pages (${PREVIEW_SCOPE} preview)"
+          {
+            echo "### Preview of pull request #${PR_NUMBER}"
+            echo
+            echo "$(du -sh ./build | cut -f1) with $(jq length ./build/.preview-pages.json) changed pages (${PREVIEW_SCOPE} preview)."
+            echo
+            echo "It is published by [Deploy pull request preview](${SERVER_URL}/${REPO}/actions/workflows/deploy-pr-preview.yaml) when this run has finished, unless /preview started this run (job \"Publish\" below)."
+            echo "The result is written into the [preview comment](${SERVER_URL}/${REPO}/pull/${PR_NUMBER}) of the pull request; when GitHub Pages is full, the pull request also gets a new comment with the previews to replace."
+          } >> "${GITHUB_STEP_SUMMARY}"
 
       # .nojekyll is a hidden file of the build output.
       - name: Upload preview build

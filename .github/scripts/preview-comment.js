@@ -102,6 +102,34 @@ function parsePreviews(list) {
     .map(([, number, mb]) => ({ number: Number(number), mb: Number(mb) }));
 }
 
+// The table of the other previews for a preview that has no space: each row
+// has the command that replaces that preview, or says that removing it alone
+// does not free enough space (neededMb, when known). Returns markdown lines,
+// none when there is no other preview.
+function spaceTable({ prNumber, previews, neededMb, command }) {
+  const others = parsePreviews(previews).filter((other) => other.number !== prNumber);
+  if (others.length === 0) {
+    return [];
+  }
+  const needed = /^\d+$/.test(String(neededMb ?? '')) ? Number(neededMb) : 0;
+  const enough = others.filter((other) => other.mb >= needed);
+  const lines = [
+    enough.length > 0
+      ? `♻️ **Make space:** comment \`${command} <number>\` to remove one of these previews and publish this one in its place (oldest first):`
+      : `♻️ **Make space:** none of these previews frees enough space on its own${needed ? ` (${needed} MB are needed)` : ''}. Remove previews that are no longer needed with \`/preview delete\` in their pull requests, then comment \`/preview\` here (oldest first):`,
+    '',
+    '| Pull request | Size | Command |',
+    '|---|---:|---|',
+    ...others.map((other) =>
+      `| #${other.number} | ${other.mb} MB | ${other.mb >= needed ? `\`${command} ${other.number}\`` : `too small alone (${needed} MB needed)`} |`),
+    '',
+  ];
+  if (enough.length > 0) {
+    lines.push('A preview that is no longer needed can also be removed with `/preview delete` in its own pull request; then comment `/preview` here.', '');
+  }
+  return lines;
+}
+
 // Returns the comment for a state:
 //   published  the preview is online (needs headSha, pagesFile)
 //   no-space   the preview does not fit into the free space of GitHub Pages
@@ -113,7 +141,8 @@ function parsePreviews(list) {
 // from the focused one.
 function render({ repo, prNumber, state, headSha, previousSha, runUrl, pagesFile, infoFile, scope, previewMb, space, reason, replacedBy, previews, neededMb, pagesPending = false, now = new Date() }) {
   const url = `${SITE}/pr/${prNumber}/`;
-  const lines = [MARKER, '## 🔍 Pull request preview', ''];
+  // The state marker tells the next deployment what the comment showed before.
+  const lines = [MARKER, `<!-- pr-preview-state: ${state} -->`, '## 🔍 Pull request preview', ''];
   const sha = isSha(headSha) ? headSha : null;
   const build = runUrl ? ` · [build](${runUrl})` : '';
   const updated = `🕒 ${now.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
@@ -161,7 +190,6 @@ function render({ repo, prNumber, state, headSha, previousSha, runUrl, pagesFile
       `The preview of this commit has ${previewMb} MB and does not fit into the space that GitHub Pages has left${/^\d+$/.test(String(neededMb ?? '')) ? ` (it needs ${neededMb} MB more)` : ''}, so it is not published.`,
       '',
     );
-    const others = parsePreviews(previews).filter((other) => other.number !== prNumber);
     // A full preview is built again by its replace command.
     const command = scope === 'full' ? '/preview full replace' : '/preview replace';
     if (scope === 'full') {
@@ -170,16 +198,7 @@ function render({ repo, prNumber, state, headSha, previousSha, runUrl, pagesFile
         '',
       );
     }
-    if (others.length > 0) {
-      lines.push(
-        `♻️ **Make space:** comment \`${command} <number>\` to remove one of these previews and publish this one in its place (oldest first):`,
-        '',
-        '| Pull request | Size | Command |',
-        '|---|---:|---|',
-        ...others.map((other) => `| #${other.number} | ${other.mb} MB | \`${command} ${other.number}\` |`),
-        '',
-      );
-    }
+    lines.push(...spaceTable({ prNumber, previews, neededMb, command }));
     if (sha) {
       lines.push(`📌 **Commit:** ${commitLink(repo, prNumber, sha)} · ${updated}${build}`, '');
     }
@@ -247,17 +266,61 @@ async function syncLabel({ github, owner, repo, prNumber, online }) {
   }
 }
 
+// The state the preview comment showed: from its state marker, or, for a
+// comment written before the marker existed, from its text.
+function commentState(body) {
+  const marked = String(body || '').match(/<!-- pr-preview-state: ([a-z-]+) -->/)?.[1];
+  if (marked) {
+    return marked;
+  }
+  return /does not fit into the space/.test(body || '') ? 'no-space' : body ? 'unknown' : null;
+}
+
+// Returns the state the comment showed before (null without a comment) and
+// the link to the comment.
 async function update({ github, context, prNumber, create = true, ...options }) {
   const { owner, repo } = context.repo;
   const existing = await findComment(github, owner, repo, prNumber);
   const previousSha = existing?.body?.match(SHA_MARKER)?.[1];
   const body = render({ repo: `${owner}/${repo}`, prNumber, previousSha, ...options });
+  let url = existing?.html_url || null;
   if (existing) {
     await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
   } else if (create) {
-    await github.rest.issues.createComment({ owner, repo, issue_number: prNumber, body });
+    ({ data: { html_url: url } } = await github.rest.issues.createComment({ owner, repo, issue_number: prNumber, body }));
   }
   await syncLabel({ github, owner, repo, prNumber, online: options.state === 'published' });
+  return { previousState: commentState(existing?.body), url };
+}
+
+// Tells the pull request in a new comment that its preview was not published
+// because GitHub Pages is full, with the table of previews to replace. The
+// preview comment shows the same, but it is edited in place, often far up in
+// the conversation, and GitHub does not notify about edits. Called only when
+// the preview comment did not already show "no space", so later pushes into a
+// full GitHub Pages only update the preview comment.
+async function notifyNoSpace({ github, context, prNumber, headSha, previewMb, neededMb, previews, scope, commentUrl }) {
+  const { owner, repo } = context.repo;
+  const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: prNumber });
+  if (pr.state !== 'open') {
+    return;
+  }
+  const login = /^[A-Za-z0-9-]{1,39}(\[bot\])?$/.test(pr.user?.login || '') ? pr.user.login : null;
+  const who = login ? `@${login} ` : '';
+  const sha = isSha(headSha) ? ` of commit ${commitLink(`${owner}/${repo}`, prNumber, headSha)}` : '';
+  const size = /^\d+$/.test(String(previewMb ?? '')) ? ` (${previewMb} MB)` : '';
+  const needed = /^\d+$/.test(String(neededMb ?? '')) ? ` It needs ${neededMb} MB more.` : '';
+  const command = scope === 'full' ? '/preview full replace' : '/preview replace';
+  const table = spaceTable({ prNumber, previews, neededMb, command });
+  const lines = [
+    `💾 ${who}the preview${sha}${size} was **not published: GitHub Pages is full**.${needed}`,
+    '',
+    ...(table.length > 0
+      ? table
+      : ['There is no other preview to replace: this preview does not fit even on its own.', '']),
+    `A committer can comment one of these commands here.${commentUrl ? ` The [preview comment](${commentUrl}) always shows the current state.` : ''}`,
+  ];
+  await github.rest.issues.createComment({ owner, repo, issue_number: prNumber, body: lines.join('\n') });
 }
 
 // Tells the author of a pull request that its preview was replaced. The preview
@@ -454,5 +517,6 @@ async function updateStatusComments({ github, context, core, prNumber, statusId,
 
 module.exports = {
   MARKER, LABEL, render, update, syncLabel, numbers, readChangedPages, readPreviewInfo, parsePreviews, notifyReplaced, notifyEvicted,
+  spaceTable, commentState, notifyNoSpace,
   PENDING_MARKER, renderProgress, statusBody, updateStatusComments, withImageFallback,
 };

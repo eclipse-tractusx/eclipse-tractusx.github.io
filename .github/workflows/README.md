@@ -237,6 +237,19 @@ flowchart TD
     alone -- yes --> nospace2["Not published<br/>comment: table of previews<br/>with /preview replace N"]
 ```
 
+What the pull request gets when its preview does not fit:
+
+- The preview comment shows "not published" with the table of the other previews, oldest first. `needed-mb` is counted
+  with any preview it was going to replace put back, so a row only offers `/preview replace <number>` when removing
+  that preview alone frees enough space; smaller ones say "too small alone". When none is large enough, the comment
+  points to `/preview delete` in the pull requests whose previews are no longer needed.
+- The preview comment is edited in place, often far up in the conversation, and GitHub does not notify about edits.
+  So when a push runs into a full GitHub Pages, the deployment also posts a new comment that mentions the author, with
+  the same table. It does so once: while the preview comment already shows "not published", later pushes only update
+  it. A `/preview` command gets the table in its own status comment instead.
+- The build run itself only builds; its summary says that "Deploy pull request preview" publishes it and where the
+  result goes. Its job "Publish" is skipped for a push, because that only runs for builds that `/preview` started.
+
 #### Life of a preview
 
 A replaced preview is parked, not lost: its build artifact stays for 90 days, so `/preview` publishes it again without
@@ -261,7 +274,7 @@ stateDiagram-v2
 | Event | Preview on `gh-pages` | Build artifact | Comment |
 |---|---|---|---|
 | push, space available | published (replaces the older one) | new, 90 days | URL, commit, changed pages |
-| push, no space | not published | kept | previews table with replace commands |
+| push, no space | not published | kept | previews table with replace commands, plus a new comment the first time |
 | `/preview replace N` | N removed, this one published | both kept | this PR: URL; PR N: edited, plus a new comment mentioning the author |
 | `/preview delete` | removed | kept | "removed with `/preview delete`" |
 | `/preview` on a parked PR | published again | reused | URL |
