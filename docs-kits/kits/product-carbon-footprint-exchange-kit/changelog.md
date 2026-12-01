@@ -16,6 +16,7 @@ All notable changes to this Kit will be documented in this file.
 ### Changed
 
 - Updated Q&A 
+- Added part to validate schema
 - Fixed outdated references
 
 ## [1.5.1] - 2026-09-29
