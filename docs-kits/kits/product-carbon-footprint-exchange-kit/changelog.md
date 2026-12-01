@@ -15,7 +15,7 @@ All notable changes to this Kit will be documented in this file.
 
 ### Changed
 
-- Updated Q&A 
+- Updated Q&A
 - Added part to validate schema
 - Fixed outdated references
 
