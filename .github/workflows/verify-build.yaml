@@ -303,12 +303,23 @@ jobs:
       # The preview only keeps the pages the pull request changes. Every other
       # path of the preview falls back to the live website through the 404.html
       # of production (see utils/prune-preview.js and docusaurus.config.js).
+      # Unchanged images and files are loaded from the live website, but only
+      # those that it has: the file list of gh-pages (only its trees, about
+      # 1 MB, no file contents) tells. Without it nothing is shared.
       - name: Keep only the changed pages
         run: |
           set -euo pipefail
           git diff --name-only HEAD^1 HEAD > "${RUNNER_TEMP}/changed-files.txt"
           echo "Files changed by the pull request: $(wc -l < "${RUNNER_TEMP}/changed-files.txt")"
-          node .preview-tools/utils/prune-preview.js --changed-files "${RUNNER_TEMP}/changed-files.txt" --scope "${PREVIEW_SCOPE}"
+          if git fetch --quiet --depth=1 --filter=blob:none origin gh-pages; then
+            git ls-tree -r --name-only FETCH_HEAD > "${RUNNER_TEMP}/live-files.txt"
+          else
+            echo "::warning::Could not read the files of gh-pages; the preview keeps all its images and files."
+            : > "${RUNNER_TEMP}/live-files.txt"
+          fi
+          echo "Files on the live website: $(grep -vc '^pr/' "${RUNNER_TEMP}/live-files.txt" || true)"
+          node .preview-tools/utils/prune-preview.js --changed-files "${RUNNER_TEMP}/changed-files.txt" --scope "${PREVIEW_SCOPE}" \
+            --live-files "${RUNNER_TEMP}/live-files.txt"
 
       # A build of a push is published by "Deploy pull request preview" once
       # this run has finished (the job "Publish" here only runs for builds that

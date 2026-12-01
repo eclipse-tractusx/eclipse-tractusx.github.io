@@ -47,6 +47,8 @@ optionally remove the pages the branch does not change:
 BASE_URL=/pr/1234/ DOCS_KITS_VERSIONS=current npm run build
 git diff --name-only main... > changed-files.txt && node utils/prune-preview.js --changed-files changed-files.txt
 # Add --scope full to keep every page for changes outside the content folders (/preview full).
+# CI also passes --live-files with the file list of gh-pages, so only images the live website has are shared:
+#   git fetch --depth=1 --filter=blob:none origin gh-pages && git ls-tree -r --name-only FETCH_HEAD > live-files.txt
 npm run serve
 ```
 

@@ -63,7 +63,11 @@
  *
  * Images, downloads and large static files that the pull request does not
  * change are not copied into the preview: the kept pages load them from the
- * live website, which has the very same files (see shareUnchangedAssets).
+ * live website, which has the very same files (see shareUnchangedAssets). With
+ * --live-files <file> (the files of the gh-pages branch, one path per line),
+ * only files that the live website really has are shared: a file that the
+ * build emits for the first time (for example an SVG that production still
+ * inlines) stays in the preview.
  *
  * The kept pages that the pull request affects are written to
  * <build>/.preview-pages.json, so the deployment can link them.
@@ -126,7 +130,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 2) {
     const key = argv[i].replace(/^--/, '');
     if (
-      !['build', 'generated', 'static', 'changed-files', 'scope'].includes(key) ||
+      !['build', 'generated', 'static', 'changed-files', 'scope', 'live-files'].includes(key) ||
       argv[i + 1] === undefined
     ) {
       throw new Error(`Unknown or incomplete argument: ${argv[i]}`);
@@ -479,21 +483,30 @@ function isChangedAsset(relative, changedFiles, changedBasenames) {
 // live website (baseUrl "/"), so a reference to <baseUrl><file> becomes /<file>.
 // A file is only removed from the preview if every reference to it was
 // rewritten; anything referenced in another form stays in the preview.
+// liveFiles (a Set of paths, or null) limits the shared files to those the live
+// website has: a file that is new in the build, although its source did not
+// change, is not on the live website (null: assume it has every one).
 //
 // A preview that loads a file from the live website shows it as long as the
 // live website has it: once main changes that file, older previews show the
 // new version, or none if it was removed.
-function shareUnchangedAssets(buildDir, baseUrl, candidates, changedFiles) {
+function shareUnchangedAssets(buildDir, baseUrl, candidates, changedFiles, liveFiles = null) {
   const changedBasenames = new Set([...changedFiles].map((file) => path.posix.basename(file).toLowerCase()));
   const shared = new Map();
+  const notLive = [];
   for (const file of candidates) {
     const relative = toPosix(path.relative(buildDir, file));
-    if (!isChangedAsset(relative, changedFiles, changedBasenames)) {
-      shared.set(relative, { file, total: 0, rewritten: 0 });
+    if (isChangedAsset(relative, changedFiles, changedBasenames)) {
+      continue;
     }
+    if (liveFiles && !liveFiles.has(relative)) {
+      notLive.push(relative);
+      continue;
+    }
+    shared.set(relative, { file, total: 0, rewritten: 0 });
   }
   if (shared.size === 0) {
-    return { removed: [], bytes: 0 };
+    return { removed: [], bytes: 0, notLive };
   }
 
   const pathPattern = '[^"\'`()\\s\\\\?#<>,]+';
@@ -560,7 +573,7 @@ function shareUnchangedAssets(buildDir, baseUrl, candidates, changedFiles) {
       removed.push(entry.file);
     }
   }
-  return { removed, bytes };
+  return { removed, bytes, notLive };
 }
 
 function main() {
@@ -688,11 +701,27 @@ function main() {
   }
   unreferenced.forEach((file) => fs.rmSync(file, { force: true }));
   const removedSet = new Set(unreferenced);
+  // The files of the live website (gh-pages without pr/). An empty list (it
+  // could not be read) shares nothing, so the preview never points to a file
+  // that does not exist.
+  const liveFiles = args['live-files']
+    ? new Set(
+        fs
+          .readFileSync(args['live-files'], 'utf8')
+          .split('\n')
+          .map((line) => line.trim())
+          .filter((line) => line && !line.startsWith('pr/')),
+      )
+    : null;
+  if (!liveFiles) {
+    console.log('No --live-files given: assuming that the live website has every unchanged image and file.');
+  }
   const sharedAssets = shareUnchangedAssets(
     buildDir,
     baseUrl,
     candidates.filter((file) => !removedSet.has(file) && fs.existsSync(file)),
     new Set(changedFiles),
+    liveFiles,
   );
   removeEmptyDirs(buildDir);
 
@@ -721,6 +750,12 @@ function main() {
   console.log(`Pages affected by the pull request: ${pages.length}`);
   console.log(`Removed ${removedPages.length} pages, ${removedChunks.length} page chunks and ${unreferenced.length} unused images and files.`);
   console.log(`Loading ${sharedAssets.removed.length} unchanged images and files (${megabytes(sharedAssets.bytes)}) from the live website.`);
+  if (sharedAssets.notLive.length > 0) {
+    console.log(
+      `Keeping ${sharedAssets.notLive.length} unchanged images and files that the live website does not have (new in this build), for example:`,
+    );
+    sharedAssets.notLive.slice(0, 5).forEach((file) => console.log(`  ${file}`));
+  }
   console.log(`Preview size: ${megabytes(sizeBefore)} -> ${megabytes(sizeAfter)}`);
 }
 

@@ -321,7 +321,12 @@ live website:
    Images, downloads and large static files that the pull request does not change are then taken out of the preview
    as well: the kept pages load them from the live website (`/pr/<number>/assets/images/x-<hash>.png` becomes
    `/assets/images/x-<hash>.png`). Webpack names these files after their content, so an unchanged file has the very
-   same path on the live website. A file is only taken out if every reference to it could be rewritten. The catch:
+   same path on the live website. A file is only taken out if the live website has it: the build reads the file list
+   of `gh-pages` (only its trees, about 1 MB, in a second) and passes it with `--live-files`. A file that the build
+   emits for the first time, although its source did not change, stays in the preview; for example #1675 serves the
+   KIT logos as files, while production still inlines them, and its preview showed broken images before this check.
+   If the list cannot be read, nothing is shared. A file is also only taken out if every reference to it could be
+   rewritten. The catch:
    such a preview shows the live version of those files, so once `main` changes or removes one, older previews show
    the new version or none.
 3. GitHub Pages answers a path that does not exist with the `404.html` at the root, which belongs to the production
