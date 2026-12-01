@@ -27,11 +27,37 @@ on:
   pull_request_target:
     types:
       - closed
-
-# Shared with the other workflows writing to gh-pages to avoid concurrent pushes.
-concurrency:
-  group: gh-pages-write
-  cancel-in-progress: false
+  # Removes the preview of one pull request, or, without a number, the
+  # previews of all closed pull requests (like the daily run below).
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Pull request whose preview to remove. Leave empty to remove the previews of all closed pull requests.
+        required: false
+        type: string
+      # Set by the /preview delete comment command ("Pull request preview
+      # command"): the result is written into its status comment and the
+      # command gets a 🎉 or 😕 reaction.
+      requested_by:
+        description: Login of the committer who commented /preview delete (optional)
+        required: false
+        type: string
+        default: ''
+      comment_id:
+        description: Id of the /preview delete comment (optional)
+        required: false
+        type: string
+        default: ''
+      status_comment_id:
+        description: Id of the status comment of the /preview delete command (optional)
+        required: false
+        type: string
+        default: ''
+  # Safety net: removes previews whose removal failed or that were published
+  # after their pull request was closed, and checks the space limit of GitHub
+  # Pages, even if no pull request is opened or closed for a while.
+  schedule:
+    - cron: '23 4 * * *'
 
 permissions:
   contents: read
@@ -40,57 +66,203 @@ jobs:
   cleanup:
     name: Remove preview from GitHub Pages
     runs-on: ubuntu-latest
+    # Same group as the deploy job of "Deploy pull request preview" for this
+    # pull request, so a deployment and the removal of the same preview never
+    # overlap. Other previews and the production deployment run in parallel;
+    # update-gh-pages.sh retries a push that was rejected.
+    concurrency:
+      group: gh-pages-pr-${{ github.event.pull_request.number || inputs.pr_number || 'sweep' }}
+      cancel-in-progress: false
     permissions:
+      actions: write
       contents: write
       pull-requests: write
     steps:
-      - name: Check out gh-pages branch
+      # Taken from the default branch, never from the pull request.
+      - name: Check out deployment scripts
         uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
         with:
-          ref: gh-pages
-          fetch-depth: 1
+          ref: ${{ github.event.repository.default_branch }}
+          path: tools
+          sparse-checkout: .github/scripts
+          persist-credentials: false
 
-      - name: Remove the preview folder
+      - name: Select previews to remove
+        id: select
         env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          CLOSED_PR_NUMBER: ${{ github.event.pull_request.number }}
+          INPUT_PR_NUMBER: ${{ inputs.pr_number }}
+          INPUT_COMMENT_ID: ${{ inputs.comment_id }}
         run: |
           set -euo pipefail
-          if [ ! -d "pr/${PR_NUMBER}" ]; then
-            echo "No preview found for pull request ${PR_NUMBER}, nothing to do."
-            exit 0
+          if [ -n "${CLOSED_PR_NUMBER}" ]; then
+            numbers="${CLOSED_PR_NUMBER}"
+            reason="closed"
+          elif [ -n "${INPUT_PR_NUMBER}" ]; then
+            if ! [[ "${INPUT_PR_NUMBER}" =~ ^[1-9][0-9]{0,9}$ ]]; then
+              echo "::error::'${INPUT_PR_NUMBER}' is not a pull request number."
+              exit 1
+            fi
+            numbers="${INPUT_PR_NUMBER}"
+            # /preview delete sends the id of its comment.
+            if [ -z "${INPUT_COMMENT_ID}" ]; then
+              reason="manual"
+            elif [[ "${INPUT_COMMENT_ID}" =~ ^[1-9][0-9]{0,19}$ ]]; then
+              reason="deleted"
+            else
+              echo "::error::'${INPUT_COMMENT_ID}' is not a comment id."
+              exit 1
+            fi
+          else
+            numbers=""
+            reason="closed"
+            previews="$(gh api "repos/${REPO}/contents/pr?ref=gh-pages" --jq '.[] | select(.type == "dir") | .name' 2> /dev/null || true)"
+            for number in ${previews}; do
+              [[ "${number}" =~ ^[1-9][0-9]{0,9}$ ]] || continue
+              state="$(gh api "repos/${REPO}/pulls/${number}" --jq '.state' 2> /dev/null || echo missing)"
+              echo "Preview pr/${number}: pull request is ${state}."
+              if [ "${state}" != "open" ]; then
+                numbers="${numbers} ${number}"
+              fi
+            done
           fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git rm -r --quiet "pr/${PR_NUMBER}"
-          git commit -m "Remove preview of pull request ${PR_NUMBER}"
-          git push origin gh-pages
+          echo "Previews to remove: ${numbers:-none}"
+          echo "numbers=${numbers}" >> "$GITHUB_OUTPUT"
+          echo "reason=${reason}" >> "$GITHUB_OUTPUT"
 
-      - name: Update the preview comment
+      # Without numbers, only the space limit of GitHub Pages is enforced.
+      - name: Remove previews
+        id: remove
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NUMBERS: ${{ steps.select.outputs.numbers }}
+        run: |
+          mkdir "${RUNNER_TEMP}/gh-pages"
+          cd "${RUNNER_TEMP}/gh-pages"
+          # shellcheck disable=SC2086 # NUMBERS is a validated list of numbers.
+          bash "${GITHUB_WORKSPACE}/tools/.github/scripts/update-gh-pages.sh" remove ${NUMBERS}
+
+      # A replaced preview keeps its build, so /preview can publish it again.
+      # Once the pull request is closed, nothing will publish it any more, so
+      # its preview builds (kept for 90 days otherwise) are deleted as well.
+      - name: Delete the builds of closed pull requests
+        if: steps.select.outputs.reason == 'closed' && steps.select.outputs.numbers != ''
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          NUMBERS: ${{ steps.select.outputs.numbers }}
         with:
           script: |
-            const marker = '<!-- pr-preview-comment -->';
-            const prNumber = context.payload.pull_request.number;
-
-            const comments = await github.paginate(github.rest.issues.listComments, {
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: prNumber,
-              per_page: 100,
-            });
-            const existing = comments.find((comment) => comment.body?.startsWith(marker));
-            if (!existing) {
-              return;
+            const preview = require(`${process.env.GITHUB_WORKSPACE}/tools/.github/scripts/preview-comment.js`);
+            const { owner, repo } = context.repo;
+            for (const prNumber of preview.numbers(process.env.NUMBERS)) {
+              const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: prNumber });
+              if (pr.state === 'open') {
+                continue;
+              }
+              const commits = await github.paginate(github.rest.pulls.listCommits, { owner, repo, pull_number: prNumber, per_page: 100 });
+              let deleted = 0;
+              for (const { sha } of commits) {
+                const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
+                  owner, repo, workflow_id: 'verify-build.yaml', event: 'pull_request', head_sha: sha, per_page: 100,
+                });
+                for (const run of runs) {
+                  const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, { owner, repo, run_id: run.id, per_page: 100 });
+                  for (const artifact of artifacts) {
+                    if (['pr-preview', 'pr-number'].includes(artifact.name) && !artifact.expired) {
+                      await github.rest.actions.deleteArtifact({ owner, repo, artifact_id: artifact.id });
+                      deleted += 1;
+                    }
+                  }
+                }
+              }
+              core.info(`Pull request ${prNumber}: deleted ${deleted} preview build artifacts.`);
             }
 
+      # Every pull request whose preview was removed gets its comment updated
+      # with the reason. A closed pull request without a preview only gets an
+      # existing comment updated.
+      - name: Update preview comments
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          CLOSED_PR_NUMBER: ${{ github.event.pull_request.number }}
+          REASON: ${{ steps.select.outputs.reason }}
+          REMOVED: ${{ steps.remove.outputs.removed-previews }}
+          EVICTED: ${{ steps.remove.outputs.evicted-previews }}
+          SITE_MB: ${{ steps.remove.outputs.site-mb }}
+          PREVIEWS_MB: ${{ steps.remove.outputs.previews-mb }}
+          LIMIT_MB: ${{ steps.remove.outputs.limit-mb }}
+        with:
+          script: |
+            const preview = require(`${process.env.GITHUB_WORKSPACE}/tools/.github/scripts/preview-comment.js`);
+            const env = process.env;
+            const space = { siteMb: env.SITE_MB, previewsMb: env.PREVIEWS_MB, limitMb: env.LIMIT_MB };
+            const removed = preview.numbers(env.REMOVED);
+
+            for (const prNumber of removed) {
+              await preview.update({ github, context, space, prNumber, state: 'removed', reason: env.REASON });
+            }
+            const closed = preview.numbers(env.CLOSED_PR_NUMBER)[0];
+            if (closed && !removed.includes(closed)) {
+              await preview.update({ github, context, space, prNumber: closed, state: 'removed', reason: 'closed', create: false });
+            }
+            for (const prNumber of preview.numbers(env.EVICTED)) {
+              await preview.update({ github, context, space, prNumber, state: 'removed', reason: 'evicted' });
+              await preview.notifyEvicted({ github, context, prNumber });
+            }
+
+      # Answers /preview delete in its status comment. Only this status comment
+      # is finished: other status comments of the pull request may still wait
+      # for a build or a deployment.
+      - name: Report the result of /preview delete
+        if: always() && inputs.status_comment_id != ''
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          PR_NUMBER: ${{ inputs.pr_number }}
+          COMMENT_ID: ${{ inputs.comment_id }}
+          STATUS_COMMENT_ID: ${{ inputs.status_comment_id }}
+          REMOVE_RESULT: ${{ steps.remove.outcome }}
+          REMOVED: ${{ steps.remove.outputs.removed-previews }}
+        with:
+          script: |
+            const preview = require(`${process.env.GITHUB_WORKSPACE}/tools/.github/scripts/preview-comment.js`);
+            const env = process.env;
+            const { owner, repo } = context.repo;
+            const id = (value) => (/^[1-9][0-9]{0,19}$/.test(value || '') ? Number(value) : null);
+            const prNumber = preview.numbers(env.PR_NUMBER)[0];
+            const statusId = id(env.STATUS_COMMENT_ID);
+            if (!prNumber || !statusId) {
+              return;
+            }
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            let text;
+            let reaction;
+            if (env.REMOVE_RESULT !== 'success') {
+              text = `❌ The preview was not removed: the [workflow run](${runUrl}) failed. Comment \`/preview delete\` to try again.`;
+              reaction = '-1';
+            } else if (preview.numbers(env.REMOVED).includes(prNumber)) {
+              text = `🗑️ The preview has been removed from \`gh-pages\`; GitHub Pages stops serving it within a few minutes. Its build is kept for 90 days: comment \`/preview\` to publish it again without a rebuild. A build that is still running publishes it again as well, and so does the next push in a pull request into main.`;
+              reaction = 'hooray';
+            } else {
+              text = '😕 There was no preview of this pull request on GitHub Pages, so nothing was removed.';
+              reaction = 'confused';
+            }
+            const { data: status } = await github.rest.issues.getComment({ owner, repo, comment_id: statusId });
+            // Only a status comment of the bot on this pull request.
+            if (status.user?.type !== 'Bot' || !status.issue_url.endsWith(`/issues/${prNumber}`) || !/^<!-- pr-preview-status:[0-9]+ -->/.test(status.body || '')) {
+              core.warning(`Comment ${statusId} is not a /preview status comment of #${prNumber}.`);
+              return;
+            }
             await github.rest.issues.updateComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              comment_id: existing.id,
-              body: [
-                marker,
-                '## 🔍 Pull request preview',
-                '',
-                'This pull request is closed, so the preview has been removed.',
-              ].join('\n'),
+              owner, repo, comment_id: statusId,
+              body: await preview.withImageFallback(preview.statusBody(status.body, text, false)),
             });
+            const commentId = id(env.COMMENT_ID);
+            if (commentId) {
+              try {
+                await github.rest.reactions.createForIssueComment({ owner, repo, comment_id: commentId, content: reaction });
+              } catch (error) {
+                core.info(`Could not react to the /preview delete comment: ${error.message}`);
+              }
+            }
