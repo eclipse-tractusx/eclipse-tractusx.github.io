@@ -493,7 +493,7 @@ The entire PCF data model is available as open source through the following link
 
 To ensure interoperability across the network, submodel payloads should be validated against the corresponding schema.
 
-When providing: It is recommendation to validate every PCF submodel against the schema before making it available, so that only conformant data is exposed.
+When providing: It is recommended to validate every PCF submodel against the schema before making it available, so that only conformant data is exposed.
 When receiving: It is recommended to validate incoming PCF submodels against the schema before processing or storing them, so that malformed or non-conformant data is detected early.
 
 Validation on both sides prevents data quality issues from propagating along the value chain and reduces integration errors between partners.
