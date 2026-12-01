@@ -83,6 +83,8 @@ function spaceLine(space) {
 const REMOVAL_REASONS = {
   closed: 'This pull request is closed, so its preview has been removed.',
   manual: 'The preview was removed manually with the workflow "Remove pull request preview".',
+  deleted:
+    'The preview was removed with `/preview delete`. Its build is kept for 90 days: comment `/preview` to publish it again without a rebuild. In a pull request into main, the next push publishes it as well.',
   evicted:
     'The preview was removed to make space on GitHub Pages for the website. Comment `/preview` or push a new commit to publish it again.',
   newer:
@@ -103,8 +105,8 @@ function parsePreviews(list) {
 // Returns the comment for a state:
 //   published  the preview is online (needs headSha, pagesFile)
 //   no-space   the preview does not fit into the free space of GitHub Pages
-//   removed    the preview was removed (needs reason: closed, manual, evicted,
-//              newer or replaced; replacedBy names the pull request for newer
+//   removed    the preview was removed (needs reason: closed, manual, deleted,
+//              evicted, newer or replaced; replacedBy names the pull request for newer
 //              and replaced)
 // pagesPending marks a published preview that GitHub Pages did not serve yet.
 // infoFile (published) and scope (no-space) tell a full preview (/preview full)

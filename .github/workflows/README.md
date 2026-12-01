@@ -10,7 +10,7 @@ when it runs and how the workflows depend on each other.
 | [Build and deploy gh-pages](build-and-deploy-gh-pages.yaml) | push to `main` | Builds and publishes the production site | yes (root) |
 | [Build pull request preview](verify-build.yaml) | pull request to `main`; `/preview` on a pull request to another branch | Checks that the complete site builds (pull requests to `main` only), produces a preview with only the changed pages | no |
 | [Deploy pull request preview](deploy-pr-preview.yaml) | "Build pull request preview" completed, manual | Publishes the preview of a pull request | yes (`pr/<number>/`) |
-| [Remove pull request preview](cleanup-pr-preview.yaml) | pull request closed or merged, daily, manual | Deletes the preview of a pull request, or of all closed pull requests | yes (`pr/`) |
+| [Remove pull request preview](cleanup-pr-preview.yaml) | pull request closed or merged, daily, manual, `/preview delete` | Deletes the preview of a pull request, or of all closed pull requests | yes (`pr/`) |
 | [Markdown linting for documentation](lint-on-pull-request.yaml) | pull request to `main` | Runs markdownlint on `docs/` and `docs-kits/kits/` | no |
 | [Quality Checks (Release Guidelines)](quality-checks.yaml) | every pull request, manual | Tractus-X release guideline checks | no |
 | [3rd Party dependency check (Eclipse Dash)](dash.yaml) | pull request changing `package*.json`, manual | License check of npm dependencies | no |
@@ -63,7 +63,7 @@ that writes runs from `main` and only handles the build's output.
 |---|---|---|---|
 | `verify-build.yaml` (Build pull request preview) | push to a pull request to `main` that changes the website, or started by `/preview` for a pull request to another branch | runs it, without write access, and without the npm cache when started by `/preview` | builds the pruned preview, uploads the artifacts `pr-preview` and `pr-number` (kept 90 days) |
 | `deploy-pr-preview.yaml` | build succeeded, or started by `/preview` | no | downloads the artifact and publishes it to `gh-pages` under `pr/<number>/`, updates the comments |
-| `pr-preview-command.yaml` | a committer's comment starting with `/preview` | no | starts the deploy with `pr_number` and `replace`, or the build when the current commit has none (pull requests to another branch than `main`), or with `/preview rebuild` re-runs an expired build, or with `/preview full` starts a full build; reacts 🚀 or 😕 |
+| `pr-preview-command.yaml` | a committer's comment starting with `/preview` | no | starts the deploy with `pr_number` and `replace`, or the build when the current commit has none (pull requests to another branch than `main`), or with `/preview rebuild` re-runs an expired build, or with `/preview full` starts a full build, or with `/preview delete` starts "Remove pull request preview" for this pull request; reacts 🚀 or 😕 |
 | `cleanup-pr-preview.yaml` | pull request closed, daily, by hand | no | removes previews of closed pull requests and deletes their builds |
 | `update-gh-pages.sh` | called by the workflows above | no | applies one change to `gh-pages`, checks the space, retries if another workflow pushed first |
 
@@ -143,6 +143,11 @@ sequenceDiagram
   check). The next push publishes the focused preview again, and so do `/preview` and `/preview rebuild`, which only
   use focused builds. `/preview full replace <number>` builds it in place of the preview of pull request `<number>`;
   when there is no space, the table of previews offers that command.
+- `/preview delete` removes the preview of this pull request from GitHub Pages, for example to free space for another
+  preview once it has been reviewed. It starts "Remove pull request preview" for this pull request only, which runs in
+  the same concurrency group as its deployment, updates the preview comment ("removed with `/preview delete`") and
+  writes the result into the status comment. The build is kept, so `/preview` publishes it again without a rebuild; a
+  build that is still running, or the next push of a pull request into `main`, publishes it again as well.
 - There is no size limit for a single preview: a large preview (for example `/preview full`) is published if it fits,
   and otherwise gets the table of previews to replace.
 - `/preview status` answers with the current state: the latest commit, its build (with the step it is at while it runs)
@@ -246,6 +251,7 @@ stateDiagram-v2
     Published --> Published: new push
     Published --> Parked: replaced by another pull request
     Parked --> Published: /preview
+    Published --> Parked: /preview delete
     Published --> Removed: pull request closed
     Parked --> Removed: pull request closed
     NoSpace --> Removed: pull request closed
@@ -257,6 +263,7 @@ stateDiagram-v2
 | push, space available | published (replaces the older one) | new, 90 days | URL, commit, changed pages |
 | push, no space | not published | kept | previews table with replace commands |
 | `/preview replace N` | N removed, this one published | both kept | this PR: URL; PR N: edited, plus a new comment mentioning the author |
+| `/preview delete` | removed | kept | "removed with `/preview delete`" |
 | `/preview` on a parked PR | published again | reused | URL |
 | pull request closed | removed | deleted | "closed" |
 
@@ -339,8 +346,8 @@ Every pull request has one preview comment, which is updated (not posted again):
 - after a deployment, with the commit the preview was built from, the time, the build, the changed pages and the space
   on GitHub Pages,
 - when the preview is not published (no space), with the reason and the commit,
-- when the preview is removed, with the reason (pull request closed, removed manually, replaced by another pull
-  request, removed to make space for the website) and the commit of the last preview. A replaced preview's author also
+- when the preview is removed, with the reason (pull request closed, removed manually or with `/preview delete`,
+  replaced by another pull request, removed to make space for the website) and the commit of the last preview. A replaced preview's author also
   gets a new comment that mentions them, because GitHub does not notify about edited comments.
 
 The preview's announcement bar also shows the commit.

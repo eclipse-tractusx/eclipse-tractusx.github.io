@@ -36,6 +36,10 @@ name: Pull request preview command
 #                             publishes the focused preview again
 #   /preview full replace <number>
 #                             the same, in place of the preview of <number>
+#   /preview delete           remove the preview of this pull request from
+#                             GitHub Pages to free its space. Its build is
+#                             kept: /preview or the next push publishes it
+#                             again
 #   /preview rebuild          build again when the saved build has expired
 #                             (after 90 days); the build publishes the preview
 #   /preview status           show the current state: latest commit, its build
@@ -59,8 +63,10 @@ name: Pull request preview command
 #
 # Runs in the context of the base repository. It never checks out or runs code
 # from the pull request; it only starts "Deploy pull request preview", which
-# publishes the artifact of the unprivileged build, or "Build pull request
-# preview", which builds without write access or secrets.
+# publishes the artifact of the unprivileged build, "Build pull request
+# preview", which builds without write access or secrets, or "Remove pull
+# request preview" (/preview delete), which only removes pr/<number> from
+# gh-pages.
 on:
   issue_comment:
     types:
@@ -177,16 +183,17 @@ jobs:
 
             const line = comment.body.trim().split('\n')[0].trim();
             await setStatus('👀', 'On it: looking for the build of this pull request. This takes a few seconds.');
-            const match = line.match(/^\/preview(?:\s+(full))?(?:\s+replace\s+#?([1-9][0-9]{0,9}))?$|^\/preview\s+(rebuild|status|refresh|info|help)$/);
+            const match = line.match(/^\/preview(?:\s+(full))?(?:\s+replace\s+#?([1-9][0-9]{0,9}))?$|^\/preview\s+(rebuild|delete|status|refresh|info|help)$/);
             if (!match) {
               await react('confused');
-              await setStatus('😕', 'This is not a command I know. Use `/preview`, `/preview replace <number>`, `/preview full`, `/preview full replace <number>`, `/preview rebuild`, `/preview status`, `/preview refresh`, `/preview info` or `/preview help`.');
+              await setStatus('😕', 'This is not a command I know. Use `/preview`, `/preview replace <number>`, `/preview full`, `/preview full replace <number>`, `/preview delete`, `/preview rebuild`, `/preview status`, `/preview refresh`, `/preview info` or `/preview help`.');
               return;
             }
             const full = Boolean(match[1]);
             const replace = match[2] || '';
             const rebuild = match[3] === 'rebuild';
-            const query = match[3] && match[3] !== 'rebuild' ? match[3] : '';
+            const remove = match[3] === 'delete';
+            const query = match[3] && !['rebuild', 'delete'].includes(match[3]) ? match[3] : '';
             if (replace === String(prNumber)) {
               await react('confused');
               await setStatus('😕', '`/preview replace` needs the number of another pull request, not of this one.');
@@ -329,6 +336,7 @@ jobs:
                 '| `/preview replace <number>` | publish this preview in place of the preview of pull request `<number>` |',
                 '| `/preview full` | build and publish a full preview: every page, also for changes to configuration, styles or components (several hundred MB) |',
                 '| `/preview full replace <number>` | the same, in place of the preview of pull request `<number>` |',
+                '| `/preview delete` | remove the preview of this pull request from GitHub Pages to free its space; `/preview` publishes it again |',
                 '| `/preview rebuild` | build again, for example when the saved build has expired |',
                 '| `/preview status` | show the latest commit, its build and the published preview |',
                 '| `/preview refresh` | like `status`, and update earlier status comments that still wait |',
@@ -409,6 +417,32 @@ jobs:
                 ? `${refreshed === 0 ? 'No earlier status comment was waiting.' : `Updated ${refreshed} earlier status comment${refreshed === 1 ? '' : 's'} that ${refreshed === 1 ? 'was' : 'were'} still waiting.`}\n\n`
                 : '';
               await setStatus('📊', `${prefix}${table}`.replace(/^📊 /, ''));
+              return;
+            }
+
+            // /preview delete frees the space of this preview on GitHub Pages.
+            // "Remove pull request preview" removes it (in the same concurrency
+            // group as its deployment, so they never overlap), updates the
+            // preview comment and writes the result into the status comment.
+            // Its build is kept, so /preview publishes it again.
+            if (remove) {
+              if (issue.state !== 'open') {
+                await react('confused');
+                await setStatus('😕', 'This pull request is closed; its preview is removed on its own.');
+                return;
+              }
+              await github.rest.actions.createWorkflowDispatch({
+                owner, repo, workflow_id: 'cleanup-pr-preview.yaml', ref: repository.default_branch,
+                inputs: {
+                  pr_number: String(prNumber),
+                  requested_by: comment.user.login,
+                  comment_id: String(comment.id),
+                  status_comment_id: statusId ? String(statusId) : '',
+                },
+              });
+              // Not marked as pending: a deployment must not write its result
+              // into this comment, only the removal does.
+              await setStatus('🗑️', `Removing the preview of this pull request from \`gh-pages\`. This takes about a minute; this comment then shows the result. [Removals](${context.serverUrl}/${owner}/${repo}/actions/workflows/cleanup-pr-preview.yaml)`);
               return;
             }
 
