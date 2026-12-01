@@ -491,6 +491,13 @@ The following json shows an exemplary payload for a requested PCF value containi
 The entire PCF data model is available as open source through the following link:
 [Catena-X PCF Datamodel](https://github.com/eclipse-tractusx/sldt-semantic-models/tree/main/io.catenax.pcf/10.0.0)
 
+To ensure interoperability across the network, submodel payloads should be validated against this schema.
+
+When providing: Validate every PCF submodel against the schema before making it available, so that only conformant data is exposed.
+When receiving: Validate incoming PCF submodels against the schema before processing or storing them, so that malformed or non-conformant data is detected early.
+
+Validation on both sides prevents data quality issues from propagating along the value chain and reduces integration errors between partners.
+
 ## Business Architecture
 
 The PCF Exchange KIT can be used to exchange PCF data within the Catena-X ecosystem in a decentralized and interoperable manner, while maintaining a high level of data sovereignty. To achieve this, the PCF Exchange KIT leverages other KITs (particularly the platform-related ones), standardized data models, and an Identity and Access Management (IAM) system based on OAuth and Self-Sovereign Identity (SSI) technology.
