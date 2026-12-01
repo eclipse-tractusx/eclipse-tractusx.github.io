@@ -491,7 +491,7 @@ The following json shows an exemplary payload for a requested PCF value containi
 The entire PCF data model is available as open source through the following link:
 [Catena-X PCF Datamodel](https://github.com/eclipse-tractusx/sldt-semantic-models/tree/main/io.catenax.pcf/10.0.0)
 
-To ensure interoperability across the network, submodel payloads should be validated against this schema.
+To ensure interoperability across the network, submodel payloads should be validated against the corresponding schema.
 
 When providing: It is recommendation to validate every PCF submodel against the schema before making it available, so that only conformant data is exposed.
 When receiving: It is recommended to validate incoming PCF submodels against the schema before processing or storing them, so that malformed or non-conformant data is detected early.
