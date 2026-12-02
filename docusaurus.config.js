@@ -452,6 +452,19 @@ const config = {
           },
           {
             type: 'dropdown',
+            label: 'Software',
+            position: 'left',
+            to: '/Products',
+            items: [
+              { to: '/Products', label: 'All software' },
+              { to: '/Products/use-cases', label: 'Use Cases' },
+              { to: '/Products/dataspace-foundation', label: 'Dataspace Foundation' },
+              { to: '/Products/industry-core', label: 'Industry Core Foundation' },
+              { to: '/Products/qa-testing', label: 'QA / Testing & Tools' },
+            ],
+          },
+          {
+            type: 'dropdown',
             label: 'AI',
             position: 'left',
             to: '/ai',
@@ -557,6 +570,10 @@ const config = {
                 type: 'html',
                 className: 'dropdown-archived-versions',
                 value: '<b>Archived - zip (900 MB)</b>',
+              },
+              {
+                href: 'https://github.com/eclipse-tractusx/eclipse-tractusx.github.io/archive/refs/tags/25.12.zip',
+                label: '25.12',
               },
               {
                 href: 'https://github.com/eclipse-tractusx/eclipse-tractusx.github.io/archive/refs/tags/25.09.zip',
