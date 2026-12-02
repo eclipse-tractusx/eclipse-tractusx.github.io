@@ -321,7 +321,9 @@ live website:
    Images, downloads and large static files that the pull request does not change are then taken out of the preview
    as well: the kept pages load them from the live website (`/pr/<number>/assets/images/x-<hash>.png` becomes
    `/assets/images/x-<hash>.png`). Webpack names these files after their content, so an unchanged file has the very
-   same path on the live website. A file is only taken out if every reference to it could be rewritten. The catch:
+   same path on the live website. A file is only taken out if every reference to it could be rewritten and the live
+   website answers a `HEAD` request for it: an unchanged source can still be a new file of the build, for example an
+   SVG that `main` inlines as a React component and the pull request emits as an image. The catch:
    such a preview shows the live version of those files, so once `main` changes or removes one, older previews show
    the new version or none.
 3. GitHub Pages answers a path that does not exist with the `404.html` at the root, which belongs to the production
