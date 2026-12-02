@@ -240,7 +240,9 @@
 
 .topicCount {
   margin-left: auto;
+  flex-shrink: 0;
   min-width: 1.75rem;
+  white-space: nowrap;
   padding: 0.1rem 0.5rem;
   border-radius: 5px;
   background: var(--about-surface);
