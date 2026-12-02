@@ -249,7 +249,7 @@
   color: var(--about-orange);
 }
 
-/* About: heading beside the text, key facts underneath ------------------- */
+/* About: heading beside the text, program period underneath ------------------- */
 
 .intro {
   display: grid;
@@ -280,58 +280,46 @@
   }
 }
 
-.facts {
+// Program period: a full-width bar from the first to the last year.
+.timeline {
   grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 3rem 0 0;
+  padding: 1.75rem 0;
   border-top: 1px solid var(--about-border);
   border-bottom: 1px solid var(--about-border);
-
-  > div {
-    display: flex;
-    flex-direction: column-reverse;
-    justify-content: flex-end;
-    gap: 0.4rem;
-    padding: 1.5rem;
-
-    &:first-child {
-      padding-left: 0;
-    }
-
-    & + div {
-      border-left: 1px solid var(--about-border);
-    }
-  }
-
-  dt {
-    color: var(--about-muted);
-    font-size: 0.9rem;
-    font-weight: 400;
-  }
-
-  dd {
-    margin: 0;
-    font-size: clamp(1.75rem, 3vw, 2.4rem);
-    font-weight: 800;
-    line-height: 1.1;
-    letter-spacing: -0.03em;
-    font-variant-numeric: tabular-nums;
-  }
 }
 
-// Progress of the program period, under the period fact.
-.timeline {
-  margin-top: 0.9rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: normal;
-  line-height: 1.4;
+.timelineHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.timelineLabel {
+  color: var(--about-muted);
+  font-size: 0.9rem;
+}
+
+.timelinePeriod {
+  font-size: clamp(1.75rem, 3vw, 2.4rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.timelineNote {
+  margin-left: auto;
+  color: var(--about-orange);
+  font-size: 0.85rem;
+  font-weight: 700;
 }
 
 .timelineTrack {
-  height: 4px;
-  border-radius: 2px;
+  height: 6px;
+  border-radius: 3px;
   background: var(--about-border);
   overflow: hidden;
 }
@@ -344,16 +332,26 @@
   transition: transform 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s;
 }
 
+// One column per year, each label at the start of its year on the bar.
 .timelineYears {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 0.4rem;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
   color: var(--about-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
+
+  li {
+    padding: 0.6rem 0 0 0.6rem;
+    border-left: 1px solid var(--about-border);
+  }
 }
 
-.timelineNote {
-  margin: 0.35rem 0 0;
+.timelineCurrent {
   color: var(--about-orange);
   font-weight: 700;
 }
@@ -1105,6 +1103,35 @@
   }
 }
 
+.funding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--about-border);
+}
+
+.fundingAmount {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  font-size: clamp(1.75rem, 3vw, 2.4rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+
+  span + span {
+    color: var(--about-muted);
+    font-size: 0.9rem;
+    font-weight: 400;
+    letter-spacing: normal;
+  }
+}
+
 /* Responsive ------------------------------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -1210,22 +1237,6 @@
     padding-top: 1.25rem;
   }
 
-  .facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-
-    > div,
-    > div:first-child {
-      padding: 1.25rem 0;
-    }
-
-    > div + div {
-      border-left: 0;
-    }
-
-    > div:nth-child(n + 3) {
-      border-top: 1px solid var(--about-border);
-    }
-  }
 
   .audiences {
     grid-template-columns: 1fr;
@@ -1302,11 +1313,4 @@
     height: 67px;
   }
 
-  .facts {
-    column-gap: 1.5rem;
-
-    dd {
-      font-size: 1.5rem;
-    }
-  }
 }

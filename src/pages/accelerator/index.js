@@ -73,14 +73,6 @@ const OFFICE_HOUR = '/community/open-meetings';
 const MAILING_LIST = 'https://accounts.eclipse.org/mailing-list/tractusx-dev';
 const MATRIX = 'https://matrix.to/#/#tractusx-dev:matrix.eclipse.org';
 
-// Key facts under the introduction. `count` values count up when they scroll into view.
-const facts = [
-  { value: acceleratorPeriod.replace(' - ', '–'), label: 'Program period', timeline: true },
-  { count: acceleratorFocusAreas.length, label: 'Goals for the community' },
-  { count: acceleratorEventFormats.length, label: 'Event formats' },
-  { count: 7.5, decimals: 1, prefix: '€', suffix: 'M', label: 'Public funding (BMWE)' },
-];
-
 // Planned media formats, shown as "coming soon".
 const comingSoon = [
   {
@@ -193,7 +185,6 @@ function CountUp({ value, decimals = 0, prefix = '', suffix = '' }) {
   return <span ref={ref}>{format(value)}</span>;
 }
 
-/** How far the program period has run, as a bar from the first to the last year. */
 /**
  * The join steps play in order once the list scrolls into view: marker and
  * text of step 1, then the line to step 2, then step 2, and so on. Without
@@ -382,6 +373,7 @@ function GoalExplorer({ goals }) {
   );
 }
 
+/** How far the program period has run, as a bar from the first to the last year. */
 function ProgramTimeline() {
   const [firstYear, lastYear] = acceleratorPeriod.split('-').map((year) => Number(year.trim()));
   const [now, setNow] = useState(null);
@@ -393,19 +385,27 @@ function ProgramTimeline() {
   const currentYear = now ? Math.min(years.length, Math.max(1, now.getFullYear() - firstYear + 1)) : null;
   return (
     <div className={styles.timeline}>
+      <div className={styles.timelineHead}>
+        <span className={styles.timelineLabel}>Program period</span>
+        <span className={styles.timelinePeriod}>
+          {firstYear}–{lastYear}
+        </span>
+        {currentYear && (
+          <span className={styles.timelineNote}>
+            Year {currentYear} of {years.length}
+          </span>
+        )}
+      </div>
       <div className={styles.timelineTrack} aria-hidden="true">
         <span className={styles.timelineFill} style={{ transform: `scaleX(${share})` }} />
       </div>
-      <div className={styles.timelineYears} aria-hidden="true">
-        {years.map((year) => (
-          <span key={year}>{year}</span>
+      <ol className={styles.timelineYears} aria-hidden="true">
+        {years.map((year, index) => (
+          <li key={year} className={currentYear === index + 1 ? styles.timelineCurrent : undefined}>
+            {year}
+          </li>
         ))}
-      </div>
-      {currentYear && (
-        <p className={styles.timelineNote}>
-          Year {currentYear} of {years.length}
-        </p>
-      )}
+      </ol>
     </div>
   );
 }
@@ -415,8 +415,8 @@ const audiences = [
     icon: CodeOutlinedIcon,
     title: 'Projects',
     description:
-      'Open-source projects that want to join Eclipse Tractus-X or grow inside it, with clearer documentation, release and quality processes.',
-    cta: { label: 'Read the release process', to: '/docs/oss/release-process' },
+      'Dataspace and AI projects that want to drive adoption by reusing the same core components, and save the money and effort of maintaining their own dataspace core.',
+    cta: { label: 'Explore the KITs', to: '/Kits' },
   },
   {
     icon: GroupsOutlinedIcon,
@@ -680,21 +680,7 @@ export default function AcceleratorPage() {
                 contributors and committers.
               </p>
             </div>
-            <dl className={styles.facts}>
-              {facts.map(({ value, count, decimals, prefix, suffix, label, timeline }) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>
-                    {count === undefined ? (
-                      value
-                    ) : (
-                      <CountUp value={count} decimals={decimals} prefix={prefix} suffix={suffix} />
-                    )}
-                    {timeline && <ProgramTimeline />}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <ProgramTimeline />
           </AboutSection>
 
           <Section
@@ -830,7 +816,13 @@ export default function AcceleratorPage() {
                 </li>
               ))}
             </ul>
-            <FundingBadge />
+            <div className={styles.funding}>
+              <p className={styles.fundingAmount}>
+                <CountUp value={7.5} decimals={1} prefix="€" suffix="M" />
+                <span>Public funding for {acceleratorPeriod.replace(' - ', '–')}</span>
+              </p>
+              <FundingBadge showAmount={false} />
+            </div>
           </Section>
 
           <Section
