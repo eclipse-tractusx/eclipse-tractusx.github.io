@@ -564,8 +564,8 @@ export const kitsData = {
       description: 'Product-specific CO2 footprint.',
       metadata: {
         created: '2023-08-23',
-        lastUpdated: '2026-09-29',
-        latestVersion: '1.5.1',
+        lastUpdated: '2026-12-01',
+        latestVersion: '1.5.2',
         new: false
       }
     },
