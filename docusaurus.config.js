@@ -396,6 +396,8 @@ const config = {
               {
                 to: '/AboutUs',
                 label: 'About Eclipse Tractus-X',
+                // Exact match only, so it is not highlighted on /AboutUs/faq too
+                activeBaseRegex: '^/AboutUs/?$',
               },
               {
                 to: '/AboutUs/faq',
