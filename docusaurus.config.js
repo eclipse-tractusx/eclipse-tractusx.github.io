@@ -591,6 +591,10 @@ const config = {
                 value: '<b>Archived - zip (900 MB)</b>',
               },
               {
+                href: 'https://github.com/eclipse-tractusx/eclipse-tractusx.github.io/archive/refs/tags/25.12.zip',
+                label: '25.12',
+              },
+              {
                 href: 'https://github.com/eclipse-tractusx/eclipse-tractusx.github.io/archive/refs/tags/25.09.zip',
                 label: '25.09',
               },
