@@ -19,79 +19,417 @@
 
 // Dedicated page of the Tractus-X Accelerator, in the look of the About Us page.
 //
-// Section order: hero, purpose, what we offer, who it is for, how to join, events,
+// Section order: hero, sticky in-page navigation, purpose, what we offer, who it is for, how to join, events,
 // partners and funding, stay in touch. Program facts come from
 // data/tractusxAccelerator.js; please keep new copy to facts the Accelerator owners
 // have confirmed.
 
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Layout from '@theme/Layout';
 import Link from '@docusaurus/Link';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import useBrokenLinks from '@docusaurus/useBrokenLinks';
 import ThemedImage from '@theme/ThemedImage';
 import RocketLaunchOutlinedIcon from '@mui/icons-material/RocketLaunchOutlined';
-import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
-import ScienceOutlinedIcon from '@mui/icons-material/ScienceOutlined';
-import Diversity3OutlinedIcon from '@mui/icons-material/Diversity3Outlined';
-import PolicyOutlinedIcon from '@mui/icons-material/PolicyOutlined';
-import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
 import CodeOutlinedIcon from '@mui/icons-material/CodeOutlined';
+import BuildOutlinedIcon from '@mui/icons-material/BuildOutlined';
+import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
+import Diversity3OutlinedIcon from '@mui/icons-material/Diversity3Outlined';
 import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
-import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined';
-import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
 import MailOutlineIcon from '@mui/icons-material/MailOutline';
 import ChatOutlinedIcon from '@mui/icons-material/ChatOutlined';
 import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
+import PodcastsOutlinedIcon from '@mui/icons-material/PodcastsOutlined';
+import RecordVoiceOverOutlinedIcon from '@mui/icons-material/RecordVoiceOverOutlined';
+import VideoLibraryOutlinedIcon from '@mui/icons-material/VideoLibraryOutlined';
+import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined';
+import PublicOutlinedIcon from '@mui/icons-material/PublicOutlined';
+import HubOutlinedIcon from '@mui/icons-material/HubOutlined';
+import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
 import { tractusxOrganizations } from '@site/data/tractusxOrganizations';
-import { upcomingEvents, getUpcomingEvents } from '@site/data/upcomingEvents';
+import { faqCategories } from '@site/data/tractusxFaq';
+import FaqAccordion from '@site/src/components/FaqAccordion';
 import {
-  acceleratorEvents,
+  acceleratorEventFormats,
   acceleratorFocusAreas,
   acceleratorLogos,
   acceleratorPartnerIds,
   acceleratorPeriod,
-  splitAcceleratorEvents,
 } from '@site/data/tractusxAccelerator';
 import FundingBadge from '@site/src/components/FundingBadge';
 import heroStyles from '@site/src/components/AboutUsHeader/styles.module.css';
 import styles from './styles.module.scss';
 
-// Icons for the `icon` keys of acceleratorFocusAreas.
-const focusIcons = {
-  school: SchoolOutlinedIcon,
-  science: ScienceOutlinedIcon,
-  mentoring: Diversity3OutlinedIcon,
-  policy: PolicyOutlinedIcon,
-  forum: ForumOutlinedIcon,
+// Icons for the `icon` keys of acceleratorEventFormats.
+const formatIcons = {
+  build: BuildOutlinedIcon,
+  think: LightbulbOutlinedIcon,
+  meet: Diversity3OutlinedIcon,
 };
 
-// The Community Office Hour is featured on the open meetings page.
+// The open meetings page lists the Community Office Hour and the community events.
 const OFFICE_HOUR = '/community/open-meetings';
 const MAILING_LIST = 'https://accounts.eclipse.org/mailing-list/tractusx-dev';
 const MATRIX = 'https://matrix.to/#/#tractusx-dev:matrix.eclipse.org';
+
+// Planned media formats, shown as "coming soon".
+const comingSoon = [
+  {
+    icon: PodcastsOutlinedIcon,
+    kind: 'audio',
+    title: 'Video podcast',
+    text: 'Regular episodes with people from the community about dataspaces, open source and the work behind Tractus-X.',
+  },
+  {
+    icon: RecordVoiceOverOutlinedIcon,
+    kind: 'video',
+    title: 'Interviews',
+    text: 'Developers, committers and companies on how they work with Eclipse Tractus-X and what they build with it.',
+  },
+  {
+    icon: VideoLibraryOutlinedIcon,
+    kind: 'video',
+    title: 'Event recaps',
+    text: 'Highlights from the hackathons, thinkathons and Community Days, for everyone who could not be there.',
+  },
+];
+
+/** Line illustration for an event format: a code window, an idea network or people meeting. */
+function FormatGraphic({ icon }) {
+  if (icon === 'build') {
+    return (
+      <svg className={styles.formatGraphic} viewBox="0 0 120 84" aria-hidden="true">
+        <rect x="4" y="4" width="112" height="76" rx="8" />
+        <line x1="4" y1="18" x2="116" y2="18" />
+        <circle className={styles.graphicDot} cx="12" cy="11" r="2" />
+        <circle className={styles.graphicDot} cx="19" cy="11" r="2" />
+        <circle className={styles.graphicDot} cx="26" cy="11" r="2" />
+        <path d="M22 34 l-8 8 8 8 M42 34 l8 8 -8 8 M35 31 l-6 22" />
+        <line className={styles.codeLine} x1="60" y1="34" x2="102" y2="34" />
+        <line className={styles.codeLine} x1="60" y1="43" x2="92" y2="43" />
+        <line className={styles.codeLine} x1="60" y1="52" x2="106" y2="52" />
+        <line className={styles.codeLine} x1="14" y1="66" x2="66" y2="66" />
+        <rect className={styles.cursor} x="70" y="61" width="5" height="10" rx="1" />
+      </svg>
+    );
+  }
+  if (icon === 'think') {
+    const center = [60, 42];
+    const nodes = [[16, 14], [60, 6], [104, 16], [110, 60], [70, 78], [18, 70]];
+    return (
+      <svg className={styles.formatGraphic} viewBox="0 0 120 84" aria-hidden="true">
+        {nodes.map(([x, y], index) => (
+          <line key={`c${index}`} className={styles.flow} x1={center[0]} y1={center[1]} x2={x} y2={y} />
+        ))}
+        {nodes.map(([x, y], index) => {
+          const [nx, ny] = nodes[(index + 1) % nodes.length];
+          return <line key={`r${index}`} className={styles.faint} x1={x} y1={y} x2={nx} y2={ny} />;
+        })}
+        {nodes.map(([x, y], index) => (
+          <circle key={`n${index}`} className={styles.graphicNode} cx={x} cy={y} r="4" />
+        ))}
+        <circle className={styles.pulse} cx={center[0]} cy={center[1]} r="9" />
+        <circle className={styles.graphicDot} cx={center[0]} cy={center[1]} r="5" />
+      </svg>
+    );
+  }
+  return (
+    <svg className={styles.formatGraphic} viewBox="0 0 120 84" aria-hidden="true">
+      <g className={styles.orbit}>
+        <circle className={styles.meetCircle} cx="46" cy="34" r="24" />
+        <circle className={styles.meetCircle} cx="74" cy="34" r="24" />
+        <circle className={styles.meetCircle} cx="60" cy="56" r="24" />
+      </g>
+      <circle className={styles.graphicDot} cx="40" cy="28" r="3" />
+      <circle className={styles.graphicDot} cx="80" cy="28" r="3" />
+      <circle className={styles.graphicDot} cx="60" cy="64" r="3" />
+    </svg>
+  );
+}
+
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** A number that counts up from zero the first time it scrolls into view. */
+function CountUp({ value, decimals = 0, prefix = '', suffix = '' }) {
+  const ref = useRef(null);
+  const format = (n) => `${prefix}${n.toFixed(decimals)}${suffix}`;
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || prefersReducedMotion() || typeof IntersectionObserver === 'undefined') return undefined;
+    element.textContent = format(0);
+    let frame;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        const start = performance.now();
+        const duration = 1400;
+        const tick = (now) => {
+          const t = Math.min(1, (now - start) / duration);
+          const eased = 1 - (1 - t) ** 4;
+          element.textContent = format(value * eased);
+          if (t < 1) frame = requestAnimationFrame(tick);
+        };
+        frame = requestAnimationFrame(tick);
+      },
+      { threshold: 0.6 }
+    );
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [value]);
+  return <span ref={ref}>{format(value)}</span>;
+}
+
+/**
+ * The join steps play in order once the list scrolls into view: marker and
+ * text of step 1, then the line to step 2, then step 2, and so on. Without
+ * JavaScript, or with reduced motion, everything is simply shown.
+ */
+function JoinSteps({ steps }) {
+  const ref = useRef(null);
+  const [state, setState] = useState('static');
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || prefersReducedMotion() || typeof IntersectionObserver === 'undefined') return undefined;
+    setState('armed');
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setState('play');
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.35 },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const stateClass = { armed: styles.stepsArmed, play: styles.stepsPlay }[state] || '';
+
+  return (
+    <ol ref={ref} className={`${styles.steps} ${stateClass}`}>
+      {steps.map(({ title, text, link }, index) => (
+        <li key={title} style={{ '--i': index }}>
+          <span className={styles.stepMarker} aria-hidden="true">
+            {index + 1}
+          </span>
+          <h3>{title}</h3>
+          <p>{text}</p>
+          <Link to={link.to}>{link.label} →</Link>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+// Icons of the six goals, keyed by `icon` in acceleratorFocusAreas.
+const goalIcons = {
+  financing: SavingsOutlinedIcon,
+  docs: ArticleOutlinedIcon,
+  community: PublicOutlinedIcon,
+  dataspaces: HubOutlinedIcon,
+  strategy: InsightsOutlinedIcon,
+  events: Diversity3OutlinedIcon,
+};
+
+/**
+ * The six goals as tabs: the list on the left, the selected goal in a large
+ * panel on the right. On wide screens the goals cycle on their own, over and
+ * over, while the section is in view. Picking a goal (click or arrow keys)
+ * stops the cycle; clicking anywhere else, or moving the keyboard focus out
+ * of the goals, starts it again. With reduced motion,
+ * or on narrow screens where the list is an accordion, nothing cycles.
+ */
+// How long each goal stays before the next one comes up.
+const GOAL_INTERVAL_MS = 3500;
+
+function GoalExplorer({ goals }) {
+  const ref = useRef(null);
+  const tabRefs = useRef([]);
+  const [active, setActive] = useState(0);
+  const [auto, setAuto] = useState(false);
+  const [inView, setInView] = useState(false);
+  const [stopped, setStopped] = useState(false);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || prefersReducedMotion() || typeof IntersectionObserver === 'undefined') return undefined;
+    const wide = window.matchMedia('(min-width: 997px)');
+    const updateAuto = () => setAuto(wide.matches);
+    updateAuto();
+    wide.addEventListener('change', updateAuto);
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), {
+      threshold: 0.4,
+    });
+    observer.observe(element);
+    return () => {
+      wide.removeEventListener('change', updateAuto);
+      observer.disconnect();
+    };
+  }, []);
+
+  // A click outside the goals lets the cycle continue.
+  useEffect(() => {
+    if (!stopped) return undefined;
+    const onPointerDown = (event) => {
+      if (!ref.current?.contains(event.target)) setStopped(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [stopped]);
+
+  // Move on to the next goal after a while, round and round, until someone picks one.
+  const running = auto && inView && !stopped;
+  useEffect(() => {
+    if (!running) return undefined;
+    const timer = window.setTimeout(() => setActive((current) => (current + 1) % goals.length), GOAL_INTERVAL_MS);
+    return () => window.clearTimeout(timer);
+  }, [running, active, goals.length]);
+
+  const select = (index, focus = false) => {
+    setStopped(true);
+    const next = (index + goals.length) % goals.length;
+    setActive(next);
+    if (focus) tabRefs.current[next]?.focus();
+  };
+
+  const onKeyDown = (event) => {
+    const moves = {
+      ArrowDown: active + 1,
+      ArrowRight: active + 1,
+      ArrowUp: active - 1,
+      ArrowLeft: active - 1,
+      Home: 0,
+      End: goals.length - 1,
+    };
+    if (event.key in moves) {
+      event.preventDefault();
+      select(moves[event.key], true);
+    }
+  };
+
+  const goal = goals[active];
+  const Icon = goalIcons[goal.icon] || RocketLaunchOutlinedIcon;
+
+  return (
+    <div
+      ref={ref}
+      className={styles.goalExplorer}
+      onBlur={(event) => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setStopped(false);
+      }}
+    >
+      <div role="tablist" aria-label="Goals" aria-orientation="vertical" className={styles.goalTabs} onKeyDown={onKeyDown}>
+        {goals.map(({ id, title, description }, index) => {
+          const selected = index === active;
+          return (
+            <button
+              key={id}
+              ref={(element) => {
+                tabRefs.current[index] = element;
+              }}
+              type="button"
+              role="tab"
+              id={`goal-tab-${id}`}
+              aria-selected={selected}
+              aria-controls="goal-panel"
+              tabIndex={selected ? 0 : -1}
+              className={`${styles.goalTab} ${selected ? styles.goalTabActive : ''}`}
+              onClick={() => select(index)}
+            >
+              <span className={styles.goalTabNumber}>0{index + 1}</span>
+              <span className={styles.goalTabTitle}>{title}</span>
+              <span className={styles.goalTabText}>{description}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div id="goal-panel" role="tabpanel" aria-labelledby={`goal-tab-${goal.id}`} className={styles.goalPanel}>
+        <div key={goal.id} className={styles.goalPanelInner}>
+          <div className={styles.goalPanelTop}>
+            <span className={styles.goalIcon}>
+              <Icon aria-hidden="true" />
+            </span>
+            <span className={styles.goalBigNumber} aria-hidden="true">
+              0{active + 1}
+            </span>
+          </div>
+          <h3>{goal.title}</h3>
+          <p>{goal.description}</p>
+          <p className={styles.goalCount}>
+            Goal {active + 1} of {goals.length}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** How far the program period has run, as a bar from the first to the last year. */
+function ProgramTimeline() {
+  const [firstYear, lastYear] = acceleratorPeriod.split('-').map((year) => Number(year.trim()));
+  const [now, setNow] = useState(null);
+  useEffect(() => setNow(new Date()), []);
+  const start = new Date(firstYear, 0, 1);
+  const end = new Date(lastYear + 1, 0, 1);
+  const share = now ? Math.min(1, Math.max(0, (now - start) / (end - start))) : 0;
+  const years = Array.from({ length: lastYear - firstYear + 1 }, (_, i) => firstYear + i);
+  const currentYear = now ? Math.min(years.length, Math.max(1, now.getFullYear() - firstYear + 1)) : null;
+  return (
+    <div className={styles.timeline}>
+      <div className={styles.timelineHead}>
+        <span className={styles.timelineLabel}>Program period</span>
+        <span className={styles.timelinePeriod}>
+          {firstYear}–{lastYear}
+        </span>
+        {currentYear && (
+          <span className={styles.timelineNote}>
+            Year {currentYear} of {years.length}
+          </span>
+        )}
+      </div>
+      <div className={styles.timelineTrack} aria-hidden="true">
+        <span className={styles.timelineFill} style={{ transform: `scaleX(${share})` }} />
+      </div>
+      <ol className={styles.timelineYears} aria-hidden="true">
+        {years.map((year, index) => (
+          <li key={year} className={currentYear === index + 1 ? styles.timelineCurrent : undefined}>
+            {year}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
 
 const audiences = [
   {
     icon: CodeOutlinedIcon,
     title: 'Projects',
     description:
-      'Open-source projects that want to join Eclipse Tractus-X or grow inside it, with guidance on qualification, releases and quality.',
-    cta: { label: 'Read the release process', to: '/docs/oss/release-process' },
+      'Dataspace and AI projects that want to drive adoption by reusing the same core components, and save the money and effort of maintaining their own dataspace core.',
+    cta: { label: 'Explore the KITs', to: '/Kits' },
   },
   {
     icon: GroupsOutlinedIcon,
     title: 'Developers',
     description:
-      'Developers who want to make their first contribution or take on more responsibility, with mentoring from experienced community members.',
+      'Developers who want to make their first contribution or take on more responsibility, and meet the community at hackathons and Community Days.',
     cta: { label: 'How to contribute', to: '/docs/oss/how-to-contribute' },
   },
   {
     icon: BusinessOutlinedIcon,
     title: 'Organizations',
     description:
-      'Companies and institutions that want to adopt the dataspace technology and actively participate in the open-source community.',
+      'Companies, institutions and dataspace initiatives, including those beyond Catena-X, that want to use Tractus-X and shape it with the community.',
     cta: { label: 'Ways to contribute', to: '/Contribute' },
   },
 ];
@@ -115,7 +453,7 @@ const joinSteps = [
   },
   {
     title: 'Build with us at an event',
-    text: 'Accelerator events such as hackathons bring newcomers and experienced members into one room to work on real challenges.',
+    text: 'Hackathons, thinkathons and the Community Days bring newcomers and experienced members together to work on real challenges.',
     link: { label: 'See the events', to: '#events' },
   },
 ];
@@ -141,18 +479,105 @@ const channels = [
   },
 ];
 
+// Accelerator questions of the shared FAQ (data/tractusxFaq.js), also shown on /AboutUs/faq.
+const acceleratorFaq = faqCategories.find(({ id }) => id === 'tractus-x-accelerator').questions;
+
+// Sections listed in the sticky in-page navigation, in page order.
+const pageSections = [
+  { id: 'about', label: 'About' },
+  { id: 'offer', label: 'Goals' },
+  { id: 'audience', label: 'Who it is for' },
+  { id: 'join', label: 'How to join' },
+  { id: 'events', label: 'Events' },
+  { id: 'media', label: 'Coming soon' },
+  { id: 'partners', label: 'Partners' },
+  { id: 'contact', label: 'Contact' },
+  { id: 'faq', label: 'FAQ' },
+];
+
+const pageSectionIds = pageSections.map(({ id }) => id);
+
+/** Id of the section currently in view, for the in-page navigation. */
+function useActiveSection(ids) {
+  const [active, setActive] = useState(ids[0]);
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((entry) => entry.isIntersecting);
+        if (visible.length > 0) {
+          visible.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+          setActive(visible[0].target.id);
+        }
+      },
+      // A section counts as current while it crosses the upper part of the viewport.
+      { rootMargin: '-20% 0px -60% 0px' }
+    );
+    ids.forEach((id) => {
+      const element = document.getElementById(id);
+      if (element) observer.observe(element);
+    });
+    return () => observer.disconnect();
+  }, [ids]);
+  return active;
+}
+
+/** Sticky navigation to the sections of the page. */
+function SectionNav() {
+  const active = useActiveSection(pageSectionIds);
+  const listRef = useRef(null);
+  const progressRef = useRef(null);
+  // A thin bar under the navigation shows how far down the page the reader is.
+  useEffect(() => {
+    let frame = null;
+    const update = () => {
+      frame = null;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const share = max > 0 ? Math.min(1, window.scrollY / max) : 0;
+      if (progressRef.current) progressRef.current.style.transform = `scaleX(${share})`;
+    };
+    const onScroll = () => {
+      if (frame === null) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame !== null) cancelAnimationFrame(frame);
+    };
+  }, []);
+  // On narrow screens the list scrolls sideways: keep the current section's link in view
+  // without moving the page itself.
+  useEffect(() => {
+    const list = listRef.current;
+    const link = list && list.querySelector('[aria-current]');
+    if (!link) return;
+    const left = link.offsetLeft - (list.clientWidth - link.offsetWidth) / 2;
+    list.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+  }, [active]);
+  return (
+    <nav className={styles.sectionNav} aria-label="On this page">
+      <ul ref={listRef}>
+        {pageSections.map(({ id, label }) => (
+          <li key={id}>
+            <Link to={`#${id}`} aria-current={active === id ? 'location' : undefined}>
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <span ref={progressRef} className={styles.navProgress} aria-hidden="true" />
+    </nav>
+  );
+}
+
 const partners = acceleratorPartnerIds
   .map((id) => tractusxOrganizations.find((organization) => organization.id === id))
   .filter(Boolean);
 
 const logoSrc = (id) => acceleratorLogos.find((logo) => logo.id === id).src;
-
-const formatDate = (date) =>
-  new Date(`${date}T12:00:00`).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
 
 /** Section with an eyebrow, a heading and an optional intro, as on the About Us page. */
 function Section({ id, eyebrow, title, intro, children }) {
@@ -170,43 +595,34 @@ function Section({ id, eyebrow, title, intro, children }) {
   );
 }
 
-/** One event card; `past` events link to their blog post as a recap. */
-function EventCard({ event, label }) {
+/** The opening "What the Accelerator is" section, with its anchor registered. */
+function AboutSection({ children }) {
+  useBrokenLinks().collectAnchor('about');
   return (
-    <article className={styles.infoCard}>
-      <span className={styles.badge}>{label}</span>
-      <h3>{event.title}</h3>
-      <p className={styles.eventMeta}>
-        <span>
-          <CalendarTodayOutlinedIcon aria-hidden="true" />
-          {event.endDate ? `${formatDate(event.date)} – ${formatDate(event.endDate)}` : formatDate(event.date)}
-        </span>
-        <span>
-          <LocationOnOutlinedIcon aria-hidden="true" />
-          {event.location}
-        </span>
-      </p>
-      {event.summary && <p>{event.summary}</p>}
-      {event.blogSlug && <Link to={`/blog/${event.blogSlug}`}>Read more →</Link>}
-    </article>
+    <section id="about" className={styles.intro} aria-labelledby="purpose-title">
+      {children}
+    </section>
   );
 }
 
 export default function AcceleratorPage() {
   const lightLogo = useBaseUrl(logoSrc('color-dark-text'));
   const darkLogo = useBaseUrl(logoSrc('color-light-text'));
-  const { upcoming, past } = splitAcceleratorEvents(acceleratorEvents);
-  const acceleratorEventIds = new Set(acceleratorEvents.map((event) => event.id));
-  // The next community event outside the Accelerator, from the site-wide calendar.
-  const nextCommunityEvent = getUpcomingEvents(upcomingEvents).find(
-    (event) => !acceleratorEventIds.has(event.id)
-  );
   const period = acceleratorPeriod.replace(' - ', ' – ');
+  const [openFaqIds, setOpenFaqIds] = useState(() => new Set());
+  const toggleFaq = (id, open) =>
+    setOpenFaqIds((current) => {
+      if (current.has(id) === open) return current;
+      const next = new Set(current);
+      if (open) next.add(id);
+      else next.delete(id);
+      return next;
+    });
 
   return (
     <Layout
       title="Tractus-X Accelerator"
-      description="The Tractus-X Accelerator is a support program that lowers the barriers to joining and actively contributing to the Eclipse Tractus-X open-source community."
+      description="The Tractus-X Accelerator strengthens the Eclipse Tractus-X community: financing models, better documentation and processes, a worldwide community, new dataspace initiatives, strategy and events. It is not a software development project."
     >
       <header className={heroStyles.about_header}>
         <ThemedImage
@@ -227,9 +643,9 @@ export default function AcceleratorPage() {
             </p>
             <h1 className="headers-title-h1">Tractus-X Accelerator</h1>
             <p className={heroStyles.subtitle}>
-              A support program for projects, developers and organizations. It lowers the technical
-              and organizational barriers to entry and helps more people take an active part in the
-              Eclipse Tractus-X open-source community.
+              Strengthening the Eclipse Tractus-X community: financing models, better documentation and
+              processes, a worldwide community of contributors and new dataspace initiatives beyond
+              Catena-X.
             </p>
             <div className={styles.heroActions}>
               <Link className={styles.outlinedbutton} to="#join">
@@ -244,53 +660,47 @@ export default function AcceleratorPage() {
       </header>
 
       <main className={styles.content}>
+        <SectionNav />
         <div className={styles.container}>
-          <section className={styles.intro} aria-labelledby="purpose-title">
-            <p className={styles.eyebrow}>Why the Accelerator</p>
-            <h2 id="purpose-title">Making it easier to take part</h2>
-            <p className={styles.lead}>
-              Eclipse Tractus-X builds open-source dataspace technology together with a growing,
-              international community. Joining that work, as a new project, a developer or an
-              organization, means learning the technology, the repositories and the community's
-              governance, release and quality processes.
-            </p>
-            <p>
-              The Tractus-X Accelerator lowers these technical and organizational barriers to entry.
-              It combines proven approaches from startup acceleration with the requirements of
-              industrial open-source ecosystems, so that more people move from interest to active,
-              lasting participation. It runs {period} and is supported by the German Federal
-              Ministry for Economic Affairs and Energy (BMWE).
-            </p>
-          </section>
+          <AboutSection>
+            <div className={styles.introHeading}>
+              <p className={styles.eyebrow}>What the Accelerator is</p>
+              <h2 id="purpose-title">Helping the Eclipse Tractus-X community grow</h2>
+            </div>
+            <div className={styles.introBody}>
+              <p className={styles.lead}>
+                Eclipse Tractus-X builds open-source software for dataspaces, together with an
+                international community. The Tractus-X Accelerator makes it easier for that
+                community to grow, to stay funded and to work together.
+              </p>
+              <p>
+                We work on financing, documentation and processes, connect people across countries
+                and industries, and open Tractus-X to dataspace initiatives beyond Catena-X. We
+                don't write the software ourselves: that stays with the open-source projects, their
+                contributors and committers.
+              </p>
+            </div>
+            <ProgramTimeline />
+          </AboutSection>
 
           <Section
             id="offer"
-            eyebrow="What we offer"
-            title="Five focus areas"
-            intro="Together, they shorten the way from a first contact to an active contribution."
+            eyebrow="What we work on"
+            title="Six goals for the community"
+            intro="Together, they make Eclipse Tractus-X easier to fund, to join and to build on."
           >
-            <ol className={styles.cards}>
-              {acceleratorFocusAreas.map(({ id, icon, title, description }, index) => {
-                const Icon = focusIcons[icon] || RocketLaunchOutlinedIcon;
-                return (
-                  <li key={id} className={styles.card}>
-                    <div className={styles.stepHeader}>
-                      <Icon aria-hidden="true" />
-                      <span className={styles.stepNumber}>0{index + 1}</span>
-                    </div>
-                    <h3>{title}</h3>
-                    <p>{description}</p>
-                  </li>
-                );
-              })}
-            </ol>
+            <GoalExplorer goals={acceleratorFocusAreas} />
           </Section>
 
-          <Section id="audience" eyebrow="Who it is for" title="Projects, developers and organizations">
-            <ul className={styles.cards}>
+          <Section
+            id="audience"
+            eyebrow="Who it is for"
+            title="Made for projects, developers and organizations"
+          >
+            <ul className={styles.audiences}>
               {audiences.map(({ icon: Icon, title, description, cta }) => (
-                <li key={title} className={styles.infoCard}>
-                  <Icon className={styles.cardIcon} aria-hidden="true" />
+                <li key={title} className={styles.reveal}>
+                  <Icon className={styles.audienceIcon} aria-hidden="true" />
                   <h3>{title}</h3>
                   <p>{description}</p>
                   <Link to={cta.to}>{cta.label} →</Link>
@@ -303,44 +713,82 @@ export default function AcceleratorPage() {
             id="join"
             eyebrow="How to join"
             title="Your way into the community"
-            intro="You don't need an invitation to start. These steps use the community's open channels."
+            intro="No invitation needed. Four steps, all through the community's open channels."
           >
-            <ol className={`${styles.cards} ${styles.cardsFour}`}>
-              {joinSteps.map(({ title, text, link }, index) => (
-                <li key={title} className={styles.card}>
-                  <div className={styles.stepHeader}>
-                    <span className={styles.stepNumber}>0{index + 1}</span>
+            <JoinSteps steps={joinSteps} />
+          </Section>
+
+          <Section
+            id="events"
+            eyebrow="Events"
+            title="Build, think and collaborate together"
+            intro="The Accelerator organizes events that bring the community together more often, in three formats."
+          >
+            <ul className={styles.formats}>
+              {acceleratorEventFormats.map(({ id, icon, verb, title, description, highlights }) => {
+                const Icon = formatIcons[icon];
+                return (
+                  <li key={id} className={`${styles.formatCard} ${styles.reveal}`}>
+                    <div className={styles.formatTop}>
+                      <span className={styles.formatIcon}>
+                        <Icon aria-hidden="true" />
+                      </span>
+                      <FormatGraphic icon={icon} />
+                    </div>
+                    <p className={styles.formatVerb} aria-hidden="true">
+                      {verb}
+                    </p>
+                    <h3>{title}</h3>
+                    <p>{description}</p>
+                    <ul className={styles.formatTags} aria-label={`${title} at a glance`}>
+                      {highlights.map((highlight) => (
+                        <li key={highlight}>{highlight}</li>
+                      ))}
+                    </ul>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className={styles.sectionAction}>
+              <Link className={styles.outlinedbutton} to={OFFICE_HOUR}>
+                See community events
+              </Link>
+            </div>
+          </Section>
+
+          <Section
+            id="media"
+            eyebrow="Coming soon"
+            title="Watch and listen"
+            intro="New formats to follow the community between events."
+          >
+            <ul className={styles.media}>
+              {comingSoon.map(({ icon: Icon, kind, title, text }) => (
+                <li key={title} className={styles.reveal}>
+                  <div className={styles.mediaFrame} aria-hidden="true">
+                    <span className={styles.soonBadge}>Coming soon</span>
+                    <Icon className={styles.mediaIcon} />
+                    {kind === 'audio' ? (
+                      <span className={styles.wave}>
+                        {Array.from({ length: 24 }, (_, i) => (
+                          <span key={i} style={{ '--bar': i }} />
+                        ))}
+                      </span>
+                    ) : (
+                      <span className={styles.scrubber}>
+                        <span />
+                      </span>
+                    )}
                   </div>
                   <h3>{title}</h3>
                   <p>{text}</p>
-                  <Link to={link.to}>{link.label} →</Link>
                 </li>
               ))}
-            </ol>
-          </Section>
-
-          <Section id="events" eyebrow="Events" title="Build together">
-            <div className={styles.twoColumns}>
-              {upcoming.map((event) => (
-                <EventCard key={event.id} event={event} label="Upcoming Accelerator event" />
-              ))}
-              {upcoming.length === 0 && (
-                <article className={styles.infoCard}>
-                  <span className={styles.badge}>Upcoming Accelerator events</span>
-                  <h3>Stay tuned</h3>
-                  <p>
-                    The next Accelerator event will be announced on the TX News blog, the mailing
-                    list and in the Community Office Hour.
-                  </p>
-                  <Link to="/blog">Go to the blog →</Link>
-                </article>
-              )}
-              {nextCommunityEvent && (
-                <EventCard event={{ ...nextCommunityEvent, summary: null }} label="Next community event" />
-              )}
-              {past.map((event) => (
-                <EventCard key={event.id} event={event} label="Past Accelerator event" />
-              ))}
+            </ul>
+            <div className={styles.sectionAction}>
+              <Link className={styles.outlinedbutton} to="/blog">
+                Follow the TX News blog
+              </Link>
             </div>
           </Section>
 
@@ -368,7 +816,13 @@ export default function AcceleratorPage() {
                 </li>
               ))}
             </ul>
-            <FundingBadge />
+            <div className={styles.funding}>
+              <p className={styles.fundingAmount}>
+                <CountUp value={7.5} decimals={1} prefix="€" suffix="M" />
+                <span>Public funding for {acceleratorPeriod.replace(' - ', '–')}</span>
+              </p>
+              <FundingBadge showAmount={false} />
+            </div>
           </Section>
 
           <Section
@@ -393,6 +847,20 @@ export default function AcceleratorPage() {
                 </li>
               ))}
             </ul>
+          </Section>
+
+          <Section
+            id="faq"
+            eyebrow="FAQ"
+            title="Frequently asked questions"
+            intro="Short answers about the Tractus-X Accelerator."
+          >
+            <FaqAccordion items={acceleratorFaq} openIds={openFaqIds} onToggle={toggleFaq} />
+            <div className={styles.sectionAction}>
+              <Link className={styles.outlinedbutton} to="/AboutUs/faq">
+                Find more questions and answers
+              </Link>
+            </div>
           </Section>
         </div>
       </main>
