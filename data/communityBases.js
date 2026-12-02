@@ -146,7 +146,7 @@ export const communityBases = [
     labelPlacement: 'bottom',
     partners: [
       { name: 'LKS Next', url: 'https://www.lksnext.com' },
-      { name: 'Catena-X Competence Center' },
+      { name: 'Catena-X Competence Center', url: 'https://www.catena-x.es' },
     ],
   },
   {
@@ -256,7 +256,7 @@ export const communityBases = [
     size: COMMUNITY_SIZES.MEDIUM,
     status: COMMUNITY_STATUS.IN_PROGRESS,
     labelPlacement: 'top',
-    partners: [{ name: 'VDBP', role: PARTNER_ROLES.CONTRIBUTOR }],
+    partners: [],
   },
 ];
 
