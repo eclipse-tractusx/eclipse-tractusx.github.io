@@ -1,1 +1,0 @@
-"use strict";(self.webpackChunkeclipse_tractusx_github_io=self.webpackChunkeclipse_tractusx_github_io||[]).push([["21350"],{93679(e){e.exports=JSON.parse('{"tags":[{"label":"release","permalink":"/pr/1674/blog-changelog/tags/release","count":19},{"label":"changelog","permalink":"/pr/1674/blog-changelog/tags/changelog","count":19}]}')}}]);
