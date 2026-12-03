@@ -282,7 +282,7 @@ export const getBasesByRegion = () =>
 
 /** Headline numbers shown next to the map. */
 export const getBaseStatistics = () => ({
-  locations: communityBases.length,
+  locations: communityBases.filter(isEstablishedBase).length,
   countries: new Set(communityBases.map((base) => base.countryCode)).size,
   regions: new Set(communityBases.map((base) => base.region)).size,
   partners: communityBases.reduce((total, base) => total + base.partners.length, 0),
