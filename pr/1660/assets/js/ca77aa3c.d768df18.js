@@ -1,1 +1,0 @@
-"use strict";(self.webpackChunkeclipse_tractusx_github_io=self.webpackChunkeclipse_tractusx_github_io||[]).push([["55049"],{17692(e){e.exports=JSON.parse('{"agentId":"testlab-ai-master"}')}}]);
