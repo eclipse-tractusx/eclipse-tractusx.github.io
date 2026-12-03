@@ -67,7 +67,9 @@ export const KitCard = ({ kit }) => (
           flexShrink: 0
         }}>
           {kit.logo && (
-            <kit.logo 
+            <img
+              src={kit.logo}
+              alt=""
               style={{ 
                 width: kit.logoWidth ? `${Math.min(kit.logoWidth, 40)}px` : '40px',
                 height: kit.logoHeight ? `${Math.min(kit.logoHeight, 40)}px` : '40px'
@@ -805,7 +807,7 @@ Each KIT in the master data follows this structure:
 {
   id: '<unique-kit-id>',                    // Unique identifier for the KIT
   name: '<KIT NAME IN UPPERCASE>',          // Display name
-  logo: <KitLogoComponent>,                 // React SVG component
+  logo: <KitLogo>,                          // SVG import, served as a file URL
   logoHeight: <number>,                     // Logo height in pixels
   logoWidth: <number>,                      // Logo width in pixels
   route: '<route-to-kit-adoption-view>',    // Path to KIT documentation

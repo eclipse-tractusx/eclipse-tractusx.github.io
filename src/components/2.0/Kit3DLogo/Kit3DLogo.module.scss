@@ -386,8 +386,9 @@
   left: 0;
   top: 0;
 
-  // Ensure SVG logos are properly sized and centered
-  svg {
+  // Ensure the logos are properly sized and centered
+  svg,
+  img {
     max-width: 100%;
     max-height: 100%;
   }
