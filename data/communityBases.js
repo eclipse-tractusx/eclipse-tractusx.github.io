@@ -197,7 +197,9 @@ export const communityBases = [
     size: COMMUNITY_SIZES.SMALL,
     status: COMMUNITY_STATUS.EMERGING,
     labelPlacement: 'left',
-    partners: [],
+    partners: [
+      { name: 'Technovative Solutions', url: 'https://technovativesolutions.co.uk/' },
+    ],
   },
   {
     id: 'united-states',
@@ -232,7 +234,9 @@ export const communityBases = [
     size: COMMUNITY_SIZES.SMALL,
     status: COMMUNITY_STATUS.CONTRIBUTORS,
     labelPlacement: 'right',
-    partners: [],
+    partners: [
+      { name: 'Technovative Solutions', url: 'https://technovativesolutions.co.uk/' },
+    ],
   },
   {
     id: 'japan',
