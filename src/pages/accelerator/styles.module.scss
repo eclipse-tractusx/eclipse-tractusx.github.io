@@ -1,0 +1,1316 @@
+/*********************************************************************************
+ * Copyright (c) 2026 Contributors to the Eclipse Foundation
+ *
+ * See the NOTICE file(s) distributed with this work for additional
+ * information regarding copyright ownership.
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the Apache License, Version 2.0 which is available at
+ * https://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
+ * WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
+ * License for the specific language governing permissions and limitations
+ * under the License.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ ********************************************************************************/
+
+// Tractus-X Accelerator page, in the look of the About Us page: the themed hero of
+// AboutUsHeader, then eyebrow sections and bordered cards with the same tokens as
+// src/components/AboutUsContent/styles.module.css.
+
+.content {
+  --accelerator-nav-height: 3.25rem;
+  --about-surface: #f6f7f9;
+  --about-border: #dce0e5;
+  --about-muted: #505a68;
+  --about-orange: #925200;
+  background: var(--ifm-background-color);
+
+  :global([data-theme='dark']) & {
+    --about-surface: #12151a;
+    --about-border: #323944;
+    --about-muted: #b6beca;
+    --about-orange: #ffba56;
+  }
+}
+
+.container {
+  width: min(1200px, calc(100% - 3rem));
+  margin: 0 auto;
+  padding: 4.5rem 0;
+}
+
+/* In-page navigation ---------------------------------------------------- */
+
+.sectionNav {
+  position: sticky;
+  top: var(--ifm-navbar-height);
+  z-index: 2;
+  height: var(--accelerator-nav-height);
+  background: var(--ifm-background-color);
+  border-bottom: 1px solid var(--about-border);
+
+  ul {
+    position: relative;
+    display: flex;
+    gap: 0.25rem;
+    align-items: center;
+    width: min(1200px, calc(100% - 3rem));
+    height: 100%;
+    margin: 0 auto;
+    padding: 0;
+    list-style: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  ul::-webkit-scrollbar {
+    display: none;
+  }
+
+  a {
+    display: block;
+    padding: 0.4rem 0.8rem;
+    border-radius: 5px;
+    color: var(--about-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+
+  a:hover,
+  a:focus-visible {
+    color: var(--ifm-font-color-base);
+    background: var(--about-surface);
+  }
+
+  a[aria-current] {
+    color: var(--about-orange);
+    background: var(--about-surface);
+  }
+}
+
+// Reading progress under the section navigation.
+.navProgress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--about-orange) 40%, transparent), var(--about-orange));
+  transform: scaleX(0);
+  transform-origin: left;
+  will-change: transform;
+}
+
+/* Hero ------------------------------------------------------------------- */
+
+.heroContainer {
+  --about-orange: #925200;
+
+  :global([data-theme='dark']) & {
+    --about-orange: #ffba56;
+  }
+}
+
+.heroLogo {
+  flex: 0 0 300px;
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+}
+
+.heroEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.8rem;
+  color: var(--about-orange);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+
+  svg {
+    font-size: 1.1rem;
+  }
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  margin-top: 1.75rem;
+}
+
+// Same outlined button as the About Us card on the homepage.
+.outlinedbutton {
+  display: inline-block;
+  padding: 0.6rem 2rem;
+  border: 1px solid var(--ifm-color-primary);
+  border-radius: 5px;
+  background-color: transparent;
+  color: var(--ifm-color-primary);
+  font-family: 'Manrope', sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  transition: background-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
+
+  &:hover,
+  &:focus-visible {
+    background-color: var(--ifm-color-primary);
+    color: var(--ifm-background-color);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 25%);
+    transform: translateY(-2px);
+    text-decoration: none;
+  }
+}
+
+.textButton {
+  color: var(--about-orange);
+  font-weight: 700;
+}
+
+/* Sections --------------------------------------------------------------- */
+
+.eyebrow {
+  color: var(--about-orange);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 0.8rem;
+}
+
+.sectionHeading h2 {
+  font-size: clamp(1.65rem, 3vw, 2.4rem);
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+}
+
+.section {
+  margin-top: 6rem;
+  scroll-margin-top: calc(var(--ifm-navbar-height) + var(--accelerator-nav-height) + 1rem);
+}
+
+.sectionHeading {
+  max-width: 780px;
+  margin-bottom: 2.5rem;
+
+  > p:last-child {
+    color: var(--about-muted);
+  }
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.infoCard {
+  display: flex;
+  flex-direction: column;
+  padding: 1.75rem;
+  border: 1px solid var(--about-border);
+  border-radius: 16px;
+  background: var(--about-surface);
+
+  h3 {
+    font-size: 1.15rem;
+  }
+
+  p {
+    line-height: 1.8;
+    color: var(--about-muted);
+  }
+
+  a {
+    margin-top: auto;
+    color: var(--about-orange);
+    font-weight: 700;
+  }
+}
+
+.cardIcon {
+  margin-bottom: 1rem;
+  font-size: 2rem;
+  color: var(--about-orange);
+}
+
+/* About: heading beside the text, program period underneath ------------------- */
+
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  column-gap: 4rem;
+  scroll-margin-top: calc(var(--ifm-navbar-height) + var(--accelerator-nav-height) + 1rem);
+}
+
+.introHeading h2 {
+  margin: 0;
+  font-size: clamp(2rem, 3.6vw, 2.9rem);
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+
+.introBody {
+  padding-top: 1.9rem;
+
+  p {
+    color: var(--about-muted);
+    line-height: 1.75;
+  }
+
+  .lead {
+    color: var(--ifm-font-color-base);
+    font-size: 1.2rem;
+    line-height: 1.65;
+  }
+}
+
+// Program period: a full-width bar from the first to the last year.
+.timeline {
+  grid-column: 1 / -1;
+  margin: 3rem 0 0;
+  padding: 1.75rem 0;
+  border-top: 1px solid var(--about-border);
+  border-bottom: 1px solid var(--about-border);
+}
+
+.timelineHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.timelineLabel {
+  color: var(--about-muted);
+  font-size: 0.9rem;
+}
+
+.timelinePeriod {
+  font-size: clamp(1.75rem, 3vw, 2.4rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.timelineNote {
+  margin-left: auto;
+  color: var(--about-orange);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.timelineTrack {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--about-border);
+  overflow: hidden;
+}
+
+.timelineFill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--about-orange) 45%, transparent), var(--about-orange));
+  transform-origin: left;
+  transition: transform 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s;
+}
+
+// One column per year, each label at the start of its year on the bar.
+.timelineYears {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--about-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+
+  li {
+    padding: 0.6rem 0 0 0.6rem;
+    border-left: 1px solid var(--about-border);
+  }
+}
+
+.timelineCurrent {
+  color: var(--about-orange);
+  font-weight: 700;
+}
+
+/* Goals: numbered list with hairlines ------------------------------------ */
+
+.goalExplorer {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 2rem;
+  align-items: stretch;
+}
+
+.goalTabs {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--about-border);
+}
+
+.goalTab {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  align-items: baseline;
+  width: 100%;
+  padding: 1.1rem 0.25rem 1.1rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--about-border);
+  background: none;
+  color: var(--about-muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.2s ease;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--ifm-font-color-base);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--about-orange);
+    outline-offset: 2px;
+    border-radius: 5px;
+  }
+}
+
+// The active tab is underlined in orange.
+.goalTabActive {
+  color: var(--ifm-font-color-base);
+  box-shadow: inset 0 -2px 0 var(--about-orange);
+
+  .goalTabNumber {
+    color: var(--about-orange);
+  }
+}
+
+.goalTabNumber {
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.goalTabTitle {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+// Shown only in the accordion on narrow screens.
+.goalTabText {
+  display: none;
+}
+
+.goalPanel {
+  position: relative;
+  overflow: hidden;
+  padding: 2.5rem;
+  border: 1px solid var(--about-border);
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--about-orange) 14%, transparent), transparent 60%),
+    var(--about-surface);
+}
+
+.goalPanelInner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  animation: goalIn 0.45s ease-out both;
+
+  h3 {
+    margin: 2rem 0 0.75rem;
+    font-size: clamp(1.5rem, 2.4vw, 2rem);
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  p {
+    max-width: 46ch;
+    margin: 0;
+    color: var(--about-muted);
+    font-size: 1.1rem;
+    line-height: 1.7;
+  }
+}
+
+@keyframes goalIn {
+  from {
+    opacity: 0;
+    translate: 1.5rem 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.goalPanelTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.goalIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--about-orange) 14%, transparent);
+  color: var(--about-orange);
+
+  svg {
+    font-size: 1.7rem;
+  }
+}
+
+// Large outlined number, as a quiet graphic in the corner of the panel.
+.goalBigNumber {
+  color: transparent;
+  font-size: clamp(4rem, 8vw, 6.5rem);
+  font-weight: 800;
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  -webkit-text-stroke: 1.5px color-mix(in srgb, var(--about-orange) 55%, transparent);
+}
+
+.goalPanelInner .goalCount {
+  margin-top: auto;
+  padding-top: 2rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Who it is for: one panel split in three -------------------------------- */
+
+.audiences {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--about-border);
+  border-radius: 16px;
+  background: var(--about-surface);
+  overflow: hidden;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 2rem;
+
+    & + li {
+      border-left: 1px solid var(--about-border);
+    }
+  }
+
+  h3 {
+    margin-bottom: 0.5rem;
+    font-size: 1.15rem;
+  }
+
+  p {
+    color: var(--about-muted);
+    line-height: 1.7;
+  }
+
+  a {
+    margin-top: auto;
+    color: var(--about-orange);
+    font-weight: 700;
+  }
+}
+
+.audienceIcon {
+  margin-bottom: 1.25rem;
+  font-size: 1.75rem;
+  color: var(--about-orange);
+}
+
+/* How to join: timeline ---------------------------------------------------- */
+// Numbered markers joined by a line. Each segment runs from the edge of one
+// marker to the edge of the next; a grey track sits underneath and an orange
+// fill draws over it as the step scrolls into view.
+
+.steps {
+  --marker: 2.5rem;
+  --gap: 2rem;
+  --line-inset: 0.75rem;
+
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+
+    &:not(:last-child)::before,
+    &:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: calc(var(--marker) / 2 - 1px);
+      left: calc(var(--marker) + var(--line-inset));
+      right: calc(var(--line-inset) - var(--gap));
+      height: 2px;
+      border-radius: 1px;
+    }
+
+    &::before {
+      background: var(--about-border);
+    }
+
+    &::after {
+      background: var(--about-orange);
+      transform-origin: left;
+    }
+  }
+
+  h3 {
+    margin-bottom: 0.5rem;
+    font-size: 1.15rem;
+  }
+
+  p {
+    color: var(--about-muted);
+    line-height: 1.7;
+  }
+
+  a {
+    margin-top: auto;
+    color: var(--about-orange);
+    font-weight: 700;
+  }
+}
+
+.stepMarker {
+  display: grid;
+  place-items: center;
+  width: var(--marker);
+  height: var(--marker);
+  margin-bottom: 1.5rem;
+  border: 2px solid var(--about-orange);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--about-orange) 12%, var(--about-surface));
+  color: var(--about-orange);
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+// Join steps play one after another (see JoinSteps): each step fades in,
+// then the line to the next step draws, then the next step fades in.
+.steps {
+  --step-time: 0.7s;
+}
+
+.stepsArmed li > * {
+  opacity: 0;
+}
+
+.stepsArmed li:not(:last-child)::after {
+  transform: scaleX(0);
+}
+
+.stepsPlay li > * {
+  animation: stepIn 0.45s ease-out both;
+  animation-delay: calc(var(--i) * var(--step-time));
+}
+
+.stepsPlay li > :not(.stepMarker) {
+  animation-delay: calc(var(--i) * var(--step-time) + 0.1s);
+}
+
+.stepsPlay .stepMarker {
+  animation-name: markerIn;
+}
+
+.stepsPlay li:not(:last-child)::after {
+  animation: drawLine 0.4s ease-in-out both;
+  animation-delay: calc(var(--i) * var(--step-time) + 0.3s);
+}
+
+@keyframes stepIn {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes markerIn {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/* Events: Build, Think, Meet --------------------------------------------- */
+
+.formats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Each card spans five rows of the grid (top, verb, title, text, tags) and shares
+// them with its neighbours, so titles, texts and tags start at the same height.
+.formatCard {
+  position: relative;
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  align-content: start;
+  overflow: hidden;
+  padding: 2rem 1.75rem 1.75rem;
+  border: 1px solid var(--about-border);
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--about-orange) 14%, transparent), transparent 60%),
+    var(--about-surface);
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+
+  &:hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--about-orange) 55%, var(--about-border));
+    box-shadow: 0 18px 40px -24px color-mix(in srgb, var(--about-orange) 60%, transparent);
+  }
+
+  h3 {
+    margin-bottom: 0.6rem;
+    font-size: 1.35rem;
+  }
+
+  > p {
+    line-height: 1.75;
+    color: var(--about-muted);
+  }
+}
+
+// On hover the verb leans forward, as if it picked up speed.
+.formatCard:hover .formatVerb {
+  transform: skewX(-10deg) translateX(6px);
+}
+
+.formatTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 2.5rem;
+}
+
+.formatIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--about-orange) 14%, transparent);
+  color: var(--about-orange);
+
+  svg {
+    font-size: 1.7rem;
+  }
+}
+
+// Line illustration in the top right of each event card.
+.formatGraphic {
+  width: 120px;
+  height: 84px;
+  fill: none;
+  stroke: var(--about-orange);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.75;
+  transition: opacity 0.3s ease;
+}
+
+.formatCard:hover .formatGraphic {
+  opacity: 1;
+}
+
+.graphicDot {
+  fill: var(--about-orange);
+  stroke: none;
+}
+
+.graphicNode {
+  fill: var(--about-surface);
+}
+
+.faint {
+  opacity: 0.35;
+}
+
+.codeLine {
+  opacity: 0.6;
+}
+
+// Build: a blinking cursor.
+.cursor {
+  fill: var(--about-orange);
+  stroke: none;
+  animation: blink 1.1s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+// Think: ideas flow from the centre and the centre pulses.
+.flow {
+  stroke-dasharray: 3 5;
+  animation: flow 1.6s linear infinite;
+}
+
+@keyframes flow {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+.pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulse 2.4s ease-out infinite;
+}
+
+@keyframes pulse {
+  from {
+    opacity: 0.9;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+// Meet: three circles that drift together.
+.meetCircle {
+  fill: color-mix(in srgb, var(--about-orange) 8%, transparent);
+}
+
+.orbit {
+  transform-origin: 60px 42px;
+  animation: orbit 14s linear infinite;
+}
+
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.formatCard .formatVerb {
+  justify-self: start;
+  margin: 0 0 0.25rem;
+  transition: transform 0.3s ease;
+  font-size: clamp(2.5rem, 4vw, 3.25rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--about-orange);
+}
+
+.formatTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-self: start;
+  margin: 0;
+  padding: 1.25rem 0 0;
+  list-style: none;
+
+  li {
+    margin: 0;
+    padding: 0.3rem 0.6rem;
+    border: 1px solid var(--about-border);
+    border-radius: 5px;
+    background: var(--ifm-background-color);
+    color: var(--about-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+}
+
+.sectionAction {
+  display: flex;
+  justify-content: center;
+  margin-top: 2.5rem;
+}
+
+/* Coming soon: media formats ------------------------------------------- */
+
+.media {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+  }
+
+  h3 {
+    margin-bottom: 0.5rem;
+    font-size: 1.15rem;
+  }
+
+  p {
+    margin: 0;
+    color: var(--about-muted);
+    line-height: 1.7;
+  }
+}
+
+.mediaFrame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  max-width: 100%;
+  margin-bottom: 1.25rem;
+  overflow: hidden;
+  border: 1px solid var(--about-border);
+  border-radius: 16px;
+  background:
+    repeating-linear-gradient(115deg, transparent 0 22px, color-mix(in srgb, var(--about-orange) 7%, transparent) 22px 24px),
+    radial-gradient(60% 70% at 50% 45%, color-mix(in srgb, var(--about-orange) 16%, transparent), transparent 70%),
+    var(--about-surface);
+  background-size: 200px 200px, auto, auto;
+  animation: stripes 6s linear infinite;
+}
+
+@keyframes stripes {
+  to {
+    background-position: 200px 0, 0 0, 0 0;
+  }
+}
+
+.soonBadge {
+  position: absolute;
+  top: 0.9rem;
+  left: 0.9rem;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--about-orange);
+  border-radius: 5px;
+  background: var(--ifm-background-color);
+  color: var(--about-orange);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.mediaIcon {
+  font-size: 3rem !important;
+  color: var(--about-orange);
+}
+
+// Audio level bars for the podcast.
+.wave {
+  position: absolute;
+  left: 1.25rem;
+  right: 1.25rem;
+  bottom: 1.1rem;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 26px;
+
+  span {
+    flex: 1;
+    height: 100%;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--about-orange) 60%, transparent);
+    transform-origin: bottom;
+    animation: level 1.1s ease-in-out infinite;
+    animation-delay: calc(var(--bar) * -0.13s);
+  }
+}
+
+@keyframes level {
+  0%,
+  100% {
+    transform: scaleY(0.2);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+// A buffering bar for the videos.
+.scrubber {
+  position: absolute;
+  left: 1.25rem;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--about-border);
+
+  span {
+    display: block;
+    width: 40%;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--about-orange);
+    animation: buffer 2.6s ease-in-out infinite;
+  }
+}
+
+@keyframes buffer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+/* Scroll motion ------------------------------------------------------------ */
+// Where the browser supports scroll-driven animations, items slide in as they
+// scroll into view.
+// Elsewhere everything is simply shown.
+
+@keyframes rushIn {
+  from {
+    opacity: 0;
+    translate: 0 2.5rem;
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    filter: none;
+  }
+}
+
+@keyframes drawLine {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes drawLineDown {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: rushIn linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+
+  }
+}
+
+/* Partners and funding --------------------------------------------------- */
+
+.partners {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+
+  a {
+    display: grid;
+    place-items: center;
+    height: 110px;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--about-border);
+    border-radius: 16px;
+    // Partner logos are made for light backgrounds, so the tile stays white in both themes.
+    background: #fff;
+    transition: border-color 200ms ease;
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--ifm-color-primary);
+    }
+  }
+
+  img {
+    max-width: 100%;
+    max-height: 64px;
+    object-fit: contain;
+  }
+}
+
+.funding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--about-border);
+}
+
+.fundingAmount {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  font-size: clamp(1.75rem, 3vw, 2.4rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+
+  span + span {
+    color: var(--about-muted);
+    font-size: 0.9rem;
+    font-weight: 400;
+    letter-spacing: normal;
+  }
+}
+
+/* Responsive ------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .outlinedbutton {
+    transition: none;
+
+    &:hover,
+    &:focus-visible {
+      transform: none;
+    }
+  }
+
+  .partners a,
+  .formatCard {
+    transition: none;
+  }
+
+  .formatCard:hover {
+    transform: none;
+  }
+
+  .formatCard:hover .formatVerb {
+    transform: none;
+  }
+
+  .wave,
+  .scrubber {
+    display: none;
+  }
+
+  .cursor,
+  .flow,
+  .pulse,
+  .orbit,
+  .goalPanelInner {
+    animation: none;
+  }
+
+  .mediaFrame {
+    animation: none;
+  }
+
+  .timelineFill {
+    transition: none;
+  }
+}
+
+@media (max-width: 1100px) {
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 2.5rem;
+
+    // Only the line inside each row stays; the row break has nothing to join.
+    li:nth-child(2n)::before,
+    li:nth-child(2n)::after {
+      display: none;
+    }
+  }
+}
+
+@media (max-width: 996px) {
+  .heroLogo {
+    flex: auto;
+    width: 240px;
+  }
+
+  .heroActions {
+    justify-content: center;
+  }
+
+  .cards,
+  .partners,
+  .media {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .intro,
+  .formats,
+  .goalExplorer {
+    grid-template-columns: 1fr;
+  }
+
+  // Narrow screens: the tabs become an accordion and the panel is hidden.
+  .goalPanel {
+    display: none;
+  }
+
+  .goalTabActive .goalTabText {
+    display: block;
+    grid-column: 2;
+    margin-top: 0.5rem;
+    color: var(--about-muted);
+    font-weight: 400;
+    line-height: 1.7;
+  }
+
+  .formatCard {
+    grid-row: auto;
+    grid-template-rows: none;
+  }
+
+  .introBody {
+    padding-top: 1.25rem;
+  }
+
+
+  .audiences {
+    grid-template-columns: 1fr;
+
+    li + li {
+      border-left: 0;
+      border-top: 1px solid var(--about-border);
+    }
+  }
+}
+
+@media (max-width: 600px) {
+  .sectionNav ul {
+    width: 100%;
+    padding: 0 1rem;
+  }
+
+  .container {
+    width: calc(100% - 2rem);
+    padding: 3rem 0;
+  }
+
+  .section {
+    margin-top: 4rem;
+  }
+
+  .cards,
+  .steps,
+  .media {
+    grid-template-columns: 1fr;
+  }
+
+  // One column: the line runs down the left, from marker to marker.
+  .steps li {
+    padding-left: calc(var(--marker) + 1.25rem);
+
+    .stepMarker {
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+
+    h3 {
+      margin-top: 0.4rem;
+    }
+
+    &:not(:last-child)::before,
+    &:not(:last-child)::after {
+      display: block;
+      top: calc(var(--marker) + var(--line-inset));
+      bottom: calc(var(--line-inset) - 2.5rem);
+      left: calc(var(--marker) / 2 - 1px);
+      right: auto;
+      width: 2px;
+      height: auto;
+    }
+
+    &:not(:last-child)::after {
+      transform-origin: top;
+      animation-name: drawLineDown;
+    }
+  }
+
+  .stepsArmed li:not(:last-child)::after {
+    transform: scaleY(0);
+  }
+
+  .formatTop {
+    margin-bottom: 1.5rem;
+  }
+
+  .formatGraphic {
+    width: 96px;
+    height: 67px;
+  }
+
+}

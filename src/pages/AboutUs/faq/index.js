@@ -36,6 +36,7 @@ import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
 import MailOutlineIcon from '@mui/icons-material/MailOutline';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import RocketLaunchOutlinedIcon from '@mui/icons-material/RocketLaunchOutlined';
 import { faqCategories, faqQuestions } from '@site/data/tractusxFaq';
 import AboutUsHeader from '@site/src/components/AboutUsHeader';
 import FaqAccordion from '@site/src/components/FaqAccordion';
@@ -46,6 +47,7 @@ const categoryIcons = {
   'about-the-project': InfoOutlinedIcon,
   'technology-and-kits': HubOutlinedIcon,
   'community-and-contributing': GroupsOutlinedIcon,
+  'tractus-x-accelerator': RocketLaunchOutlinedIcon,
   security: SecurityOutlinedIcon,
 };
 

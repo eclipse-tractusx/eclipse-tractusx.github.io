@@ -400,6 +400,10 @@ const config = {
                 activeBaseRegex: '^/AboutUs/?$',
               },
               {
+                to: '/accelerator',
+                label: 'Tractus-X Accelerator',
+              },
+              {
                 to: '/AboutUs/faq',
                 label: 'FAQ',
               },
