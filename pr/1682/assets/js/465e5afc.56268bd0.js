@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkeclipse_tractusx_github_io=self.webpackChunkeclipse_tractusx_github_io||[]).push([["25673"],{55947(e){e.exports=JSON.parse('{"metadata":{"permalink":"/pr/1682/blog","page":1,"postsPerPage":10,"totalPages":5,"totalCount":44,"nextPage":"/pr/1682/blog/page/2","blogDescription":"Blog","blogTitle":"Blog"}}')}}]);
