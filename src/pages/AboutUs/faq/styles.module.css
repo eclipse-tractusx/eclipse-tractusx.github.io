@@ -241,6 +241,7 @@
 .topicCount {
   flex-shrink: 0;
   margin-left: auto;
+  flex-shrink: 0;
   min-width: 1.75rem;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;

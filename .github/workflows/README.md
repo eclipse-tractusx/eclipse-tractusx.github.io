@@ -10,7 +10,8 @@ when it runs and how the workflows depend on each other.
 | [Build and deploy gh-pages](build-and-deploy-gh-pages.yaml) | push to `main` | Builds and publishes the production site | yes (root) |
 | [Build pull request preview](verify-build.yaml) | pull request to `main`; `/preview` on a pull request to another branch | Checks that the complete site builds (pull requests to `main` only), produces a preview with only the changed pages | no |
 | [Deploy pull request preview](deploy-pr-preview.yaml) | "Build pull request preview" completed, manual | Publishes the preview of a pull request | yes (`pr/<number>/`) |
-| [Remove pull request preview](cleanup-pr-preview.yaml) | pull request closed or merged, daily, manual | Deletes the preview of a pull request, or of all closed pull requests | yes (`pr/`) |
+| [Remove pull request preview](cleanup-pr-preview.yaml) | pull request closed or merged, daily, manual, `/preview delete` | Deletes the preview of a pull request, or of all closed pull requests | yes (`pr/`) |
+| [Update product statistics](update-product-stats.yaml) | daily, manual | Refreshes the numbers on the product pages without a build | yes (`generated/`) |
 | [Markdown linting for documentation](lint-on-pull-request.yaml) | pull request to `main` | Runs markdownlint on `docs/` and `docs-kits/kits/` | no |
 | [Quality Checks (Release Guidelines)](quality-checks.yaml) | every pull request, manual | Tractus-X release guideline checks | no |
 | [3rd Party dependency check (Eclipse Dash)](dash.yaml) | pull request changing `package*.json`, manual | License check of npm dependencies | no |
@@ -37,6 +38,8 @@ flowchart TD
     DEPLOY & CLEAN -. "updates" .-> COMMENT["Preview comment on the pull request<br/>(commit, pages, space, removal reason)"]
     MERGE["Push to main"] --> PROD["Build and deploy gh-pages<br/>(npm ci + build with BASE_URL=/)"]
     PROD -- "root, keeps pr/" --> GHP
+    DAILY["Every day"] --> STATS["Update product statistics<br/>(no build)"]
+    STATS -- "generated/" --> GHP
     GHP --> PAGES["pages-build-deployment (GitHub)<br/>publishes eclipse-tractusx.github.io"]
 ```
 
@@ -63,7 +66,7 @@ that writes runs from `main` and only handles the build's output.
 |---|---|---|---|
 | `verify-build.yaml` (Build pull request preview) | push to a pull request to `main` that changes the website, or started by `/preview` for a pull request to another branch | runs it, without write access, and without the npm cache when started by `/preview` | builds the pruned preview, uploads the artifacts `pr-preview` and `pr-number` (kept 90 days) |
 | `deploy-pr-preview.yaml` | build succeeded, or started by `/preview` | no | downloads the artifact and publishes it to `gh-pages` under `pr/<number>/`, updates the comments |
-| `pr-preview-command.yaml` | a committer's comment starting with `/preview` | no | starts the deploy with `pr_number` and `replace`, or the build when the current commit has none (pull requests to another branch than `main`), or with `/preview rebuild` re-runs an expired build; reacts 🚀 or 😕 |
+| `pr-preview-command.yaml` | a committer's comment starting with `/preview` | no | starts the deploy with `pr_number` and `replace`, or the build when the current commit has none (pull requests to another branch than `main`), or with `/preview rebuild` re-runs an expired build, or with `/preview full` starts a full build, or with `/preview delete` starts "Remove pull request preview" for this pull request; reacts 🚀 or 😕 |
 | `cleanup-pr-preview.yaml` | pull request closed, daily, by hand | no | removes previews of closed pull requests and deletes their builds |
 | `update-gh-pages.sh` | called by the workflows above | no | applies one change to `gh-pages`, checks the space, retries if another workflow pushed first |
 
@@ -133,8 +136,23 @@ sequenceDiagram
 
 - `/preview rebuild` builds the pull request again when its saved build has expired (builds are kept for 90 days). The
   build publishes the preview when it has finished.
-- There is no size limit for a single preview: a large preview (for example a change to a component, which keeps every
-  page) is published if it fits, and otherwise gets the table of previews to replace.
+- `/preview full` builds a full preview of the current commit, for any pull request (also one to `main`): for changes
+  outside the content folders it keeps every page except the older KIT releases, not only the pages that use the
+  changed files (see [What the preview contains](#what-the-preview-contains)). Use it when a change to the
+  configuration, the global styles or the theme should be checked on other pages. A full preview is several hundred MB,
+  so it is never built on push, and it is built every time it is asked for: it is a manual run of "Build pull request
+  preview" with the input `scope=full` (its name ends in `; full)`), which publishes itself like the build of a stacked
+  pull request. It has a concurrency group of its own, so it never cancels the build of a push (with the required
+  check). The next push publishes the focused preview again, and so do `/preview` and `/preview rebuild`, which only
+  use focused builds. `/preview full replace <number>` builds it in place of the preview of pull request `<number>`;
+  when there is no space, the table of previews offers that command.
+- `/preview delete` removes the preview of this pull request from GitHub Pages, for example to free space for another
+  preview once it has been reviewed. It starts "Remove pull request preview" for this pull request only, which runs in
+  the same concurrency group as its deployment, updates the preview comment ("removed with `/preview delete`") and
+  writes the result into the status comment. The build is kept, so `/preview` publishes it again without a rebuild; a
+  build that is still running, or the next push of a pull request into `main`, publishes it again as well.
+- There is no size limit for a single preview: a large preview (for example `/preview full`) is published if it fits,
+  and otherwise gets the table of previews to replace.
 - `/preview status` answers with the current state: the latest commit, its build (with the step it is at while it runs)
   and the published preview (up to date, or which older commit it shows). It starts nothing and also works on closed
   pull requests.
@@ -185,6 +203,10 @@ the preview, result. The command sets the first steps, "Deploy pull request prev
 and after it pushed. The build itself runs without write access, so it cannot report finer progress; its step shows 🔄
 for its 3 to 5 minutes. A failed step shows ❌ and 🟥.
 
+The progress bar and the spinner are images of the website (`static/img/preview/`). Before a status comment is
+written, each of them is checked; one that is not online yet, for example right after the pull request that adds it was
+merged and before the website is deployed, is written as its emoji instead, so GitHub never shows a broken image.
+
 When the build and the deployment have finished, the result is written into the same status comment, and the `/preview`
 comment gets 🎉 or 👎:
 
@@ -218,6 +240,19 @@ flowchart TD
     alone -- yes --> nospace2["Not published<br/>comment: table of previews<br/>with /preview replace N"]
 ```
 
+What the pull request gets when its preview does not fit:
+
+- The preview comment shows "not published" with the table of the other previews, oldest first. `needed-mb` is counted
+  with any preview it was going to replace put back, so a row only offers `/preview replace <number>` when removing
+  that preview alone frees enough space; smaller ones say "too small alone". When none is large enough, the comment
+  points to `/preview delete` in the pull requests whose previews are no longer needed.
+- The preview comment is edited in place, often far up in the conversation, and GitHub does not notify about edits.
+  So when a push runs into a full GitHub Pages, the deployment also posts a new comment that mentions the author, with
+  the same table. It does so once: while the preview comment already shows "not published", later pushes only update
+  it. A `/preview` command gets the table in its own status comment instead.
+- The build run itself only builds; its summary says that "Deploy pull request preview" publishes it and where the
+  result goes. Its job "Publish" is skipped for a push, because that only runs for builds that `/preview` started.
+
 #### Life of a preview
 
 A replaced preview is parked, not lost: its build artifact stays for 90 days, so `/preview` publishes it again without
@@ -232,6 +267,7 @@ stateDiagram-v2
     Published --> Published: new push
     Published --> Parked: replaced by another pull request
     Parked --> Published: /preview
+    Published --> Parked: /preview delete
     Published --> Removed: pull request closed
     Parked --> Removed: pull request closed
     NoSpace --> Removed: pull request closed
@@ -241,8 +277,9 @@ stateDiagram-v2
 | Event | Preview on `gh-pages` | Build artifact | Comment |
 |---|---|---|---|
 | push, space available | published (replaces the older one) | new, 90 days | URL, commit, changed pages |
-| push, no space | not published | kept | previews table with replace commands |
+| push, no space | not published | kept | previews table with replace commands, plus a new comment the first time |
 | `/preview replace N` | N removed, this one published | both kept | this PR: URL; PR N: edited, plus a new comment mentioning the author |
+| `/preview delete` | removed | kept | "removed with `/preview delete`" |
 | `/preview` on a parked PR | published again | reused | URL |
 | pull request closed | removed | deleted | "closed" |
 
@@ -267,11 +304,22 @@ live website:
      pages of its folder,
    - a change inside a KIT keeps that whole KIT in that version,
    - blog lists, tags and feeds are kept only if the pull request changes that blog, and only their first page,
-   - a change outside the content folders (components, styles, `data/`, `static/`, configuration) can affect every
-     page, so it keeps all pages except the older KIT releases,
+   - a changed React page (`src/pages/`) keeps itself, and every page (React or Markdown) that imports a changed file,
+     directly or through other files, is kept too: a change to a component, a stylesheet or a file in `data/` keeps
+     the pages that use it. The script follows `import`, `export ... from`, `require()` and the `@import`/`@use` of
+     stylesheets, with relative paths and `@site/...`,
+   - a change outside the content folders that no page imports (configuration, global styles in `src/css/`, the theme
+     in `src/theme/`, `static/`) can affect any page, but the preview stays **focused**: it only keeps the pages
+     above and the home page. A full preview of such a change used to keep all pages except the older KIT releases,
+     which was several hundred MB per pull request (PR #1655, which adds the `/Products` pages and changes the
+     navbar and the global styles: 470 MB in a local build, 708 MB in CI, instead of 32 MB now) and pushed the other
+     previews off GitHub Pages. The preview comment says when such files changed, and committers can then ask for
+     the full preview with `/preview full` (`--scope full`),
    - changes that do not end up on the website (`.github/`, `README.md`, ...) only keep the home page.
 
-   It writes the affected pages to `.preview-pages.json`; the preview comment links them.
+   It writes the affected pages to `.preview-pages.json`; the preview comment links them. `.preview-info.json` holds
+   the scope (`focused` or `full`) and the number of changed files outside the content folders that no kept page
+   uses; the preview comment reads only these two values from this untrusted file.
 
    Images, downloads and large static files that the pull request does not change are then taken out of the preview
    as well: the kept pages load them from the live website (`/pr/<number>/assets/images/x-<hash>.png` becomes
@@ -284,7 +332,8 @@ live website:
    live website. Navigating inside the preview to a removed page also ends there: Docusaurus cannot load the page
    and reloads it. The preview's announcement bar tells visitors which pull request they are looking at.
 
-A preview with only content changes is a few dozen MB instead of over 1 GB.
+A preview with only content changes, or a focused preview of a change to configuration, components or styles, is a
+few dozen MB instead of over 1 GB.
 
 ### Space on GitHub Pages
 
@@ -313,8 +362,8 @@ Every pull request has one preview comment, which is updated (not posted again):
 - after a deployment, with the commit the preview was built from, the time, the build, the changed pages and the space
   on GitHub Pages,
 - when the preview is not published (no space), with the reason and the commit,
-- when the preview is removed, with the reason (pull request closed, removed manually, replaced by another pull
-  request, removed to make space for the website) and the commit of the last preview. A replaced preview's author also
+- when the preview is removed, with the reason (pull request closed, removed manually or with `/preview delete`,
+  replaced by another pull request, removed to make space for the website) and the commit of the last preview. A replaced preview's author also
   gets a new comment that mentions them, because GitHub does not notify about edited comments.
 
 The preview's announcement bar also shows the commit.
@@ -367,6 +416,7 @@ version.
 ```text
 gh-pages
 ├── index.html, assets/, docs/, ...   production site, replaced by "Build and deploy gh-pages"
+├── generated/product-stats.json      numbers for the product pages, replaced by "Update product statistics"
 └── pr/
     ├── 1605/                         preview of pull request 1605
     └── 1627/                         preview of pull request 1627
@@ -375,13 +425,14 @@ gh-pages
 The previews are available at `https://eclipse-tractusx.github.io/pr/<number>/`. Each deployment replaces its whole
 target, so pages and hashed assets that no longer exist do not pile up:
 
-- the production deployment replaces everything at the root except `pr/`,
+- the production deployment replaces everything at the root except `pr/` (and `generated/` when the build has none),
 - a preview deployment replaces only `pr/<number>/` (and removes the oldest previews beyond the space limit),
-- the removal deletes only the selected `pr/<number>/` folders.
+- the removal deletes only the selected `pr/<number>/` folders,
+- the product statistics update replaces only `generated/`.
 
 ### Writing to `gh-pages` concurrently
 
-All three writing workflows use [`.github/scripts/update-gh-pages.sh`](../scripts/update-gh-pages.sh). It fetches the
+All four writing workflows use [`.github/scripts/update-gh-pages.sh`](../scripts/update-gh-pages.sh). It fetches the
 latest `gh-pages` commit (files only, no history), applies the change on top of it and pushes it. If another workflow
 pushed in the meantime, the push is rejected; the script then fetches the new state, applies the change again and
 retries (up to 10 times, with an increasing delay). Because every workflow only touches its own part of the branch,
@@ -394,6 +445,7 @@ Concurrency groups only order the runs that must not overlap:
 | `gh-pages-production` | Build and deploy gh-pages | Production deployments run one after the other, so an older build never overwrites a newer one. A waiting deployment is replaced by a newer one, which contains its changes. |
 | `gh-pages-pr-<number>` | deploy job of Deploy pull request preview, Remove pull request preview | Deployment and removal of the same preview never overlap. If a removal is replaced by a later deployment, that deployment sees the closed pull request and removes the preview itself. The daily and manual removal of all closed pull requests uses `gh-pages-pr-sweep`. |
 | `verify-build-<number>` | Build pull request preview | A new push to a pull request cancels the running build of the previous push. |
+| `product-stats` | Update product statistics | Updates run one after the other. |
 
 Production deployments and previews of different pull requests do not wait for each other.
 
@@ -415,6 +467,24 @@ repository cannot test changes to it. Test such changes in your fork instead:
 The preview URL in the comment points to `eclipse-tractusx.github.io`, and the site is built for that host, so check
 the content of the `gh-pages` branch rather than a Pages site of the fork. Pushing to the fork's `main` also runs the
 production deployment into the fork's `gh-pages` branch.
+
+## Update product statistics
+
+The product pages (`/Products`) show numbers from GitHub and Eclipse: whether a product is active or stale, its
+committers and contributors, commit activity, releases and open issues. Visitors do not call those APIs themselves
+(GitHub allows 60 requests per hour without sign-in); the pages read `generated/product-stats.json` instead.
+
+[`utils/generateProductStats.js`](../../utils/generateProductStats.js) collects that file with the workflow token. It
+runs in two places:
+
+- **Build and deploy gh-pages** runs it before every build, so a new deployment starts with current numbers.
+- **Update product statistics** runs it every day at 04:17 (UTC) and on demand, and replaces only `generated/` on
+  `gh-pages` (`update-gh-pages.sh data`). There is no build: it takes about two minutes, and the new numbers are live
+  once GitHub Pages has published the branch. With `--strict` it fails, and publishes nothing, when fewer than 90% of
+  the repositories or no committers answered, so a bad run never replaces good numbers.
+
+Pull request previews have no file of their own and read the one of the production site. Locally, run
+`GITHUB_TOKEN=$(gh auth token) npm start` to collect it once; without a token the pages ask the APIs in the browser.
 
 ## The other workflows
 

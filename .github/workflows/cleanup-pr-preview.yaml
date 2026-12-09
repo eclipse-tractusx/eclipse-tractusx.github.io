@@ -35,6 +35,24 @@ on:
         description: Pull request whose preview to remove. Leave empty to remove the previews of all closed pull requests.
         required: false
         type: string
+      # Set by the /preview delete comment command ("Pull request preview
+      # command"): the result is written into its status comment and the
+      # command gets a 🎉 or 😕 reaction.
+      requested_by:
+        description: Login of the committer who commented /preview delete (optional)
+        required: false
+        type: string
+        default: ''
+      comment_id:
+        description: Id of the /preview delete comment (optional)
+        required: false
+        type: string
+        default: ''
+      status_comment_id:
+        description: Id of the status comment of the /preview delete command (optional)
+        required: false
+        type: string
+        default: ''
   # Safety net: removes previews whose removal failed or that were published
   # after their pull request was closed, and checks the space limit of GitHub
   # Pages, even if no pull request is opened or closed for a while.
@@ -76,6 +94,7 @@ jobs:
           REPO: ${{ github.repository }}
           CLOSED_PR_NUMBER: ${{ github.event.pull_request.number }}
           INPUT_PR_NUMBER: ${{ inputs.pr_number }}
+          INPUT_COMMENT_ID: ${{ inputs.comment_id }}
         run: |
           set -euo pipefail
           if [ -n "${CLOSED_PR_NUMBER}" ]; then
@@ -87,7 +106,15 @@ jobs:
               exit 1
             fi
             numbers="${INPUT_PR_NUMBER}"
-            reason="manual"
+            # /preview delete sends the id of its comment.
+            if [ -z "${INPUT_COMMENT_ID}" ]; then
+              reason="manual"
+            elif [[ "${INPUT_COMMENT_ID}" =~ ^[1-9][0-9]{0,19}$ ]]; then
+              reason="deleted"
+            else
+              echo "::error::'${INPUT_COMMENT_ID}' is not a comment id."
+              exit 1
+            fi
           else
             numbers=""
             reason="closed"
@@ -183,4 +210,59 @@ jobs:
             for (const prNumber of preview.numbers(env.EVICTED)) {
               await preview.update({ github, context, space, prNumber, state: 'removed', reason: 'evicted' });
               await preview.notifyEvicted({ github, context, prNumber });
+            }
+
+      # Answers /preview delete in its status comment. Only this status comment
+      # is finished: other status comments of the pull request may still wait
+      # for a build or a deployment.
+      - name: Report the result of /preview delete
+        if: always() && inputs.status_comment_id != ''
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          PR_NUMBER: ${{ inputs.pr_number }}
+          COMMENT_ID: ${{ inputs.comment_id }}
+          STATUS_COMMENT_ID: ${{ inputs.status_comment_id }}
+          REMOVE_RESULT: ${{ steps.remove.outcome }}
+          REMOVED: ${{ steps.remove.outputs.removed-previews }}
+        with:
+          script: |
+            const preview = require(`${process.env.GITHUB_WORKSPACE}/tools/.github/scripts/preview-comment.js`);
+            const env = process.env;
+            const { owner, repo } = context.repo;
+            const id = (value) => (/^[1-9][0-9]{0,19}$/.test(value || '') ? Number(value) : null);
+            const prNumber = preview.numbers(env.PR_NUMBER)[0];
+            const statusId = id(env.STATUS_COMMENT_ID);
+            if (!prNumber || !statusId) {
+              return;
+            }
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            let text;
+            let reaction;
+            if (env.REMOVE_RESULT !== 'success') {
+              text = `❌ The preview was not removed: the [workflow run](${runUrl}) failed. Comment \`/preview delete\` to try again.`;
+              reaction = '-1';
+            } else if (preview.numbers(env.REMOVED).includes(prNumber)) {
+              text = `🗑️ The preview has been removed from \`gh-pages\`; GitHub Pages stops serving it within a few minutes. Its build is kept for 90 days: comment \`/preview\` to publish it again without a rebuild. A build that is still running publishes it again as well, and so does the next push in a pull request into main.`;
+              reaction = 'hooray';
+            } else {
+              text = '😕 There was no preview of this pull request on GitHub Pages, so nothing was removed.';
+              reaction = 'confused';
+            }
+            const { data: status } = await github.rest.issues.getComment({ owner, repo, comment_id: statusId });
+            // Only a status comment of the bot on this pull request.
+            if (status.user?.type !== 'Bot' || !status.issue_url.endsWith(`/issues/${prNumber}`) || !/^<!-- pr-preview-status:[0-9]+ -->/.test(status.body || '')) {
+              core.warning(`Comment ${statusId} is not a /preview status comment of #${prNumber}.`);
+              return;
+            }
+            await github.rest.issues.updateComment({
+              owner, repo, comment_id: statusId,
+              body: await preview.withImageFallback(preview.statusBody(status.body, text, false)),
+            });
+            const commentId = id(env.COMMENT_ID);
+            if (commentId) {
+              try {
+                await github.rest.reactions.createForIssueComment({ owner, repo, comment_id: commentId, content: reaction });
+              } catch (error) {
+                core.info(`Could not react to the /preview delete comment: ${error.message}`);
+              }
             }
