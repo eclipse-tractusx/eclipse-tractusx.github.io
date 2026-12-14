@@ -1108,7 +1108,7 @@ export const kitsData = {
           currentLevel: 'Sandbox',
           graduationStatus: 'draft'
         },
-        // Optional "supported by" logos shown at the top of every page of this KIT.
+        // Optional "supported by" logos shown at the bottom of every page of this KIT.
         // Omit to disable. Each entry is a key of FUNDERS in src/components/FundingBadge
         // ('bmwe', 'eu-nextgenerationeu', 'eu-nextgenerationeu-bmwe', ...) or
         // { funder, label } to replace the caption.
@@ -1148,7 +1148,7 @@ export const kitsData = {
           currentLevel: 'Sandbox',
           graduationStatus: 'draft'
         },
-        // Optional "supported by" logos shown at the top of every page of this KIT.
+        // Optional "supported by" logos shown at the bottom of every page of this KIT.
         // Omit to disable. Each entry is a key of FUNDERS in src/components/FundingBadge
         // ('bmwe', 'eu-nextgenerationeu', 'eu-nextgenerationeu-bmwe', ...) or
         // { funder, label } to replace the caption.
@@ -1188,7 +1188,7 @@ export const kitsData = {
           currentLevel: 'Sandbox',
           graduationStatus: 'draft'
         },
-        // Optional "supported by" logos shown at the top of every page of this KIT.
+        // Optional "supported by" logos shown at the bottom of every page of this KIT.
         // Omit to disable. Each entry is a key of FUNDERS in src/components/FundingBadge
         // ('bmwe', 'eu-nextgenerationeu', 'eu-nextgenerationeu-bmwe', ...) or
         // { funder, label } to replace the caption.

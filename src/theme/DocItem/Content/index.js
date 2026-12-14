@@ -31,7 +31,8 @@ const toEntries = (value) =>
     .filter((entry) => entry?.funder);
 
 /**
- * Doc content with optional "supported by" funding logos above it, like the
+ * Doc content with optional "supported by" funding logos below it (before the
+ * previous / next page links), like the
  * `funding` front matter key of blog posts and newsletters. Logos come from:
  *  - the `funding` field of the KIT in data/kitsData.js (every page and every
  *    version of that KIT), and
@@ -52,12 +53,12 @@ export default function ContentWrapper(props) {
 
   return (
     <>
+      <Content {...props} />
       <div className={styles.funding}>
         {entries.map(({ funder, label }) => (
           <FundingBadge key={funder} funder={funder} label={label} showAmount={false} className={styles.badge} />
         ))}
       </div>
-      <Content {...props} />
     </>
   );
 }
