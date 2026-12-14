@@ -31,7 +31,7 @@ export const FUNDERS = {
     logo: '/img/funding/bmwe-gefoerdert.png',
     alt: 'Gefördert durch: Bundesministerium für Wirtschaft und Energie, aufgrund eines Beschlusses des Deutschen Bundestages',
     label: 'Supported by the German Federal Ministry for Economic Affairs and Energy (BMWE)',
-    amount: '€10 million',
+    amount: '€7.5 million',
   },
 };
 
