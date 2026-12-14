@@ -1108,6 +1108,14 @@ export const kitsData = {
           currentLevel: 'Sandbox',
           graduationStatus: 'draft'
         },
+        // Optional "supported by" logos shown at the top of every page of this KIT.
+        // Omit to disable. Each entry is a key of FUNDERS in src/components/FundingBadge
+        // ('bmwe', 'eu-nextgenerationeu', 'eu-nextgenerationeu-bmwe', ...) or
+        // { funder, label } to replace the caption.
+        funding: [{
+          funder: 'eu-nextgenerationeu-bmwe',
+          label: 'Developed in the Factory-X project, funded by the European Union – NextGenerationEU and supported by the German Federal Ministry for Economic Affairs and Energy (BMWE)',
+        }],
         deprecated: false,
         domain: 'Sustainability',
         industries: ['manufacturing'],
@@ -1140,6 +1148,14 @@ export const kitsData = {
           currentLevel: 'Sandbox',
           graduationStatus: 'draft'
         },
+        // Optional "supported by" logos shown at the top of every page of this KIT.
+        // Omit to disable. Each entry is a key of FUNDERS in src/components/FundingBadge
+        // ('bmwe', 'eu-nextgenerationeu', 'eu-nextgenerationeu-bmwe', ...) or
+        // { funder, label } to replace the caption.
+        funding: [{
+          funder: 'eu-nextgenerationeu-bmwe',
+          label: 'Developed in the Factory-X project, funded by the European Union – NextGenerationEU and supported by the German Federal Ministry for Economic Affairs and Energy (BMWE)',
+        }],
         deprecated: false,
         domain: 'Production',
         industries: ['manufacturing'],
@@ -1172,6 +1188,14 @@ export const kitsData = {
           currentLevel: 'Sandbox',
           graduationStatus: 'draft'
         },
+        // Optional "supported by" logos shown at the top of every page of this KIT.
+        // Omit to disable. Each entry is a key of FUNDERS in src/components/FundingBadge
+        // ('bmwe', 'eu-nextgenerationeu', 'eu-nextgenerationeu-bmwe', ...) or
+        // { funder, label } to replace the caption.
+        funding: [{
+          funder: 'eu-nextgenerationeu-bmwe',
+          label: 'Developed in the Factory-X project, funded by the European Union – NextGenerationEU and supported by the German Federal Ministry for Economic Affairs and Energy (BMWE)',
+        }],
         deprecated: false,
         domain: 'Production',
         industries: ['automotive', 'manufacturing'],
@@ -1552,6 +1576,16 @@ export const getAllKits = () => {
     ...kitsData.useCases,
     ...industrySpecificKits
   ];
+};
+
+// Funders of the KIT a docs page belongs to, matched by the KIT folder in the
+// page's permalink so every page and every version of the KIT is covered,
+// e.g. /docs-kits/26.09/kits/manufacturing-as-a-service-kit/changelog
+export const getKitFundingByPath = (pathname = '') => {
+  const folder = pathname.match(/\/kits\/([^/]+)\//)?.[1];
+  if (!folder) return [];
+  const kit = getAllKits().find(k => k.route?.match(/\/kits\/([^/]+)\//)?.[1] === folder);
+  return kit?.funding || [];
 };
 
 // Find a kit by its ID
