@@ -78,7 +78,7 @@ The **[Software](/Products)** section was completely redesigned. It explains how
 
 - **Maturity and activity side by side**: maturity (incubating, mature, productive) shows how far a product has come; activity (active, stale, deprecated) is calculated from GitHub, never by hand.
 - **One page per product** with its repository tree, the people behind it, live statistics, releases and downloads (Helm charts and container images), screenshots and its office hour.
-- **Transparent deprecations**: products and repositories proposed for deprecation under TRG 7.09 are clearly marked, with the reason and an alternative where there is one.
+- **Transparent deprecations**: 18 repositories were deprecated and archived under [TRG 7.09](/docs/release/trg-7/trg-7-09). The Software view hides deprecated products by default; choose **Show deprecated** to see them, with the reason and an alternative where there is one. The [deprecation list](https://github.com/eclipse-tractusx/sig-infra/issues/611) has the repository details.
 
 <ThemedImage
   alt="The Industry Core Hub product page with maturity, activity, repositories and its office hour"

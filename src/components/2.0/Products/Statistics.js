@@ -60,7 +60,7 @@ function signal(activity, weeks) {
     )} months without one; bot updates do not count.`,
     deprecated: activity.archived
       ? 'All repositories are archived.'
-      : `Proposed for archiving under TRG 7.09; no more security fixes. ${last}`,
+      : `Deprecated under TRG 7.09; no more security fixes. ${last}`,
   };
   return {
     tone: activity.id,

@@ -429,6 +429,16 @@ $radius-control: 4px;
 
 /* Repository tree (.tractusx) ------------------------------------------------ */
 
+.treeToggle {
+  align-self: flex-start;
+  padding: 6px 12px;
+  border: 1px solid var(--ifm-color-emphasis-400);
+  border-radius: $radius-control;
+  color: var(--ifm-font-color-base);
+  background: var(--ifm-background-surface-color);
+  cursor: pointer;
+}
+
 .tree {
   display: flex;
   flex-direction: column;
