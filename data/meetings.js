@@ -449,31 +449,4 @@ export const meetings = [
       endTime: '10:30',
     },
   },
-  // Community Days — on-site event at ARENA2036, no online session link.
-  {
-    id: 'seventh-community-days-2026',
-    title: 'Seventh Eclipse Tractus-X Community Days',
-    icon: 'groups',
-    category: MEETING_CATEGORIES.ONE_TIME,
-    priority: MEETING_PRIORITIES.HIGHLIGHT,
-    description: 'Join us for the Seventh Eclipse Tractus-X Community Days at ARENA2036 e.V. (Pfaffenwaldring 19, 70569 Stuttgart, Germany)! Two full days of exchange, innovation, and collaboration within the Tractus-X and Manufacturing-X ecosystems — technical deep dives, open workshops, coding challenges, keynotes, and networking with the global open-source community.',
-    contact: [CONTACTS.STEPHAN_BAUER, CONTACTS.MATHIAS_MOSER, CONTACTS.MIKEL_GARCIA],
-    location: 'ARENA2036 e.V., Pfaffenwaldring 19, 70569 Stuttgart, Germany',
-    onsite: true,
-    registrationLink: 'https://eveeno.com/146855101',
-    matrixChatUrl: 'https://chat.eclipse.org/#/room/#tractusx-dev:matrix.eclipse.org',
-    additionalLinks: [
-      { title: 'News Blog', url: '/blog/community-days-12-2026' },
-      { title: 'ARENA2036 Event Page', url: 'https://arena2036.de/en/reader/seventh-eclipse-tractus-x-community-days/' },
-      { title: 'Aftermovie of the Sixth Community Days', url: 'https://www.youtube.com/watch?v=pXpXXMuLmJ8' },
-      { title: 'Tractus-X Mailing List', url: 'https://accounts.eclipse.org/mailing-list/tractusx-dev' },
-    ],
-    recurrence: {
-      frequency: 'once',
-      startDate: '2026-12-03',
-      endDate: '2026-12-04',
-      startTime: '09:00',
-      endTime: '17:00',
-    },
-  },
 ];
