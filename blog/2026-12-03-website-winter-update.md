@@ -126,6 +126,15 @@ The About Us menu now has a **[FAQ](/AboutUs/faq)** with answers to more than 30
   sources={{ light: useBaseUrl('/img/website-update-2026-12/faq.jpg'), dark: useBaseUrl('/img/website-update-2026-12/faq-dark.jpg') }}
 />
 
+## 📅 Meeting Schedule Changes
+
+We are planning to move two community meetings from weekly to a monthly cadence:
+
+- **Umbrella Helm Chart Sync**: every four weeks, starting 11 January 2027, instead of every week. See the [schedule change](https://github.com/eclipse-tractusx/eclipse-tractusx.github.io/pull/1683).
+- **KITs Community Office Hour**: the first Thursday of each month, starting 7 January 2027, instead of every week. See the [schedule change](https://github.com/eclipse-tractusx/eclipse-tractusx.github.io/pull/1649).
+
+Both schedule changes are still being prepared, including updates to the meeting invitations. Check the [open meetings page](/community/open-meetings) for the latest schedule.
+
 ## 📦 Release 26.12
 
 Release 26.12 is out! Read the highlights and all changes in the **[26.12 changelog](/blog-changelog/release-26-12)**. A big thank you to everyone who contributed. 💙
