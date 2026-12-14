@@ -1,6 +1,6 @@
 ---
-title: What's New on the Website — Community Bases, Software Pages, AI and FAQ
-description: The Eclipse Tractus-X website grew a lot this autumn. Discover our community bases around the world, the redesigned Software pages, the new AI section with agents and MCP servers, the FAQ, and what changed for contributors.
+title: What's New on the Website — Community Bases, Software, AI, Accelerator and FAQ
+description: The Eclipse Tractus-X website grew a lot this autumn. Discover our community bases, redesigned Software pages, AI section, Accelerator page, FAQ, and what changed for contributors.
 slug: website-winter-update-2026
 date: 2026-12-03T10:00
 hide_table_of_contents: false
@@ -16,7 +16,7 @@ Hi Everyone 👋,
 
 Since we launched the [About Us page](/blog/new-about-us-page) in September, a lot has happened on the website. Release 26.12 is out, the year is coming to an end, and it is a good moment to show you everything that is new. 🎄
 
-In short: you can now see **where our community is based**, browse **all Eclipse Tractus-X software** in a new way, meet our **AI agents and MCP servers**, and find quick answers in the new **FAQ**. The banner at the top of every page takes you straight there.
+In short: you can now see **where our community is based**, browse **all Eclipse Tractus-X software** in a new way, meet our **AI agents and MCP servers**, and find quick answers in the new **FAQ**. The banner at the top of every page takes you straight there. You can also discover the **Tractus-X Accelerator** on its new page.
 
 <ThemedImage
   alt="The announcement bar at the top of the website linking to Community Bases, Software, AI and FAQ"
@@ -112,6 +112,10 @@ There is a new **[AI](/ai)** entry in the navigation. Our repositories now come 
 
 - **[Dataspace 4 AI](/ai/dataspace-4-ai)**: why dataspaces are the enabler for the next wave of AI. Most valuable data sits inside companies, and they will only share it if they keep control.
 - **[Related Projects](/ai/related-projects)**: a home for IPCEI AI projects and other AI initiatives in Eclipse Tractus-X. Want your project listed? Reach out on the mailing list or in our office hour, or open a pull request.
+
+## 🚀 Tractus-X Accelerator
+
+The new **[Tractus-X Accelerator page](/accelerator)** introduces the program supporting the Eclipse Tractus-X community. Discover its goals, from better documentation and processes to a stronger worldwide community, and its events, including hackathons, thinkathons and Community Days.
 
 ## ❓ FAQ
 
