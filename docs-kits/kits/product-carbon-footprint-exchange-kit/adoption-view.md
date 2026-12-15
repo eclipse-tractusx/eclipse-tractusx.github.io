@@ -330,7 +330,7 @@ M - Mandatory, D - Defaultet, O - Optional, Mif - Mandatory under conditions, Oi
 >**Note**
 >Optional fields for emission values must not be interpreted as 0 when not available in the payload because this would lead to wrong assumptions about the Product Carbon Footprint.
 
-The complete PCF data model guidance with description and explanatory notes of the Catena-X PCF Data Model (V9) can be downloaded [here](https://catena-x.net/wp-content/uploads/2026/08/pcf-data-model-guidance_v1.0.pdf).
+The complete PCF data model guidance with description and explanatory notes of the Catena-X PCF Data Model can be downloaded [here](https://catena-x.net/wp-content/uploads/2026/11/PCF-Data-Model-Guidance-v1.1-10.0.0.pdf).
 
 For the specific case of dataset migrating from PCF data model V7 to V9, a guidance can be downloaded [here](https://catena-x.net/wp-content/uploads/2026/09/PCF-Data-Migration-Guidance_Final.pdf).
 
@@ -490,6 +490,13 @@ The following json shows an exemplary payload for a requested PCF value containi
 
 The entire PCF data model is available as open source through the following link:
 [Catena-X PCF Datamodel](https://github.com/eclipse-tractusx/sldt-semantic-models/tree/main/io.catenax.pcf/10.0.0)
+
+To ensure interoperability across the network, submodel payloads should be validated against the corresponding schema.
+
+When providing: It is recommended to validate every PCF submodel against the schema before making it available, so that only conformant data is exposed.
+When receiving: It is recommended to validate incoming PCF submodels against the schema before processing or storing them, so that malformed or non-conformant data is detected early.
+
+Validation on both sides prevents data quality issues from propagating along the value chain and reduces integration errors between partners.
 
 ## Business Architecture
 

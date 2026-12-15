@@ -44,13 +44,23 @@
 #
 #   Preview of pull request #<number> at <commit> (/preview by <login>; comment <id>; status <id>; replace <number>)
 #
+# A full preview (see below) ends in "; full)" instead of ")".
+#
 # When the build has finished, "Deploy pull request preview" publishes it and
 # answers the /preview comment, as for a pull request to main.
+#
+# /preview full starts such a manual run for any pull request, also one to
+# main, with the input scope=full: for changes outside the content folders
+# (configuration, components, styles, data, static files) the preview then keeps
+# every page, not only the pages whose own source changed or that import a
+# changed file (see utils/prune-preview.js). A full preview is several hundred
+# MB, so it is never built on push.
 name: Build pull request preview
 run-name: >-
   ${{ github.event_name == 'workflow_dispatch'
-  && format('Preview of pull request #{0} at {1} (/preview by {2}; comment {3}; status {4}; replace {5})',
-  inputs.pr_number, inputs.head_sha, inputs.requested_by, inputs.comment_id, inputs.status_comment_id, inputs.replace)
+  && format('Preview of pull request #{0} at {1} (/preview by {2}; comment {3}; status {4}; replace {5}{6})',
+  inputs.pr_number, inputs.head_sha, inputs.requested_by, inputs.comment_id, inputs.status_comment_id, inputs.replace,
+  inputs.scope == 'full' && '; full' || '')
   || github.event.pull_request.title }}
 
 on:
@@ -89,10 +99,18 @@ on:
         required: false
         type: string
         default: ''
+      scope:
+        description: "'full' keeps every page for changes outside the content folders (/preview full); empty for the focused preview"
+        required: false
+        type: string
+        default: ''
 
 # Collapse superseded runs so rapid pushes do not queue up preview deployments.
+# A full preview (/preview full) has a group of its own, so it never cancels the
+# build of a push, which includes the required check. The deployment publishes
+# a build only while it is the pull request's latest commit.
 concurrency:
-  group: verify-build-${{ github.event.pull_request.number || inputs.pr_number }}
+  group: verify-build-${{ github.event.pull_request.number || inputs.pr_number }}${{ inputs.scope == 'full' && '-full' || '' }}
   cancel-in-progress: true
 
 # This workflow runs code from the pull request, which may come from a fork.
@@ -125,10 +143,15 @@ jobs:
         env:
           PR_NUMBER: ${{ inputs.pr_number }}
           HEAD_SHA: ${{ inputs.head_sha }}
+          SCOPE: ${{ inputs.scope }}
         run: |
           set -euo pipefail
           if ! [[ "${PR_NUMBER}" =~ ^[1-9][0-9]{0,9}$ ]] || ! [[ "${HEAD_SHA}" =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::Expected a pull request number and a full commit SHA, got '${PR_NUMBER}' and '${HEAD_SHA}'."
+            exit 1
+          fi
+          if ! [[ "${SCOPE}" =~ ^(|focused|full)$ ]]; then
+            echo "::error::Expected the scope 'full' or none, got '${SCOPE}'."
             exit 1
           fi
 
@@ -204,6 +227,8 @@ jobs:
     env:
       PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha || inputs.head_sha }}
+      # focused, or full for /preview full (see utils/prune-preview.js).
+      PREVIEW_SCOPE: ${{ inputs.scope == 'full' && 'full' || 'focused' }}
     steps:
       # The checkout is the merge commit of the pull request into its base
       # branch. Its first parent is the base branch, so the second commit is
@@ -283,10 +308,26 @@ jobs:
           set -euo pipefail
           git diff --name-only HEAD^1 HEAD > "${RUNNER_TEMP}/changed-files.txt"
           echo "Files changed by the pull request: $(wc -l < "${RUNNER_TEMP}/changed-files.txt")"
-          node .preview-tools/utils/prune-preview.js --changed-files "${RUNNER_TEMP}/changed-files.txt"
+          node .preview-tools/utils/prune-preview.js --changed-files "${RUNNER_TEMP}/changed-files.txt" --scope "${PREVIEW_SCOPE}"
 
+      # A build of a push is published by "Deploy pull request preview" once
+      # this run has finished (the job "Publish" here only runs for builds that
+      # /preview started). Its result, also "GitHub Pages is full" with the
+      # previews to replace, goes into the preview comment of the pull request.
       - name: Report preview size
-        run: echo "::notice title=Preview size::$(du -sh ./build | cut -f1) with $(jq length ./build/.preview-pages.json) changed pages"
+        env:
+          SERVER_URL: ${{ github.server_url }}
+          REPO: ${{ github.repository }}
+        run: |
+          echo "::notice title=Preview size::$(du -sh ./build | cut -f1) with $(jq length ./build/.preview-pages.json) changed pages (${PREVIEW_SCOPE} preview)"
+          {
+            echo "### Preview of pull request #${PR_NUMBER}"
+            echo
+            echo "$(du -sh ./build | cut -f1) with $(jq length ./build/.preview-pages.json) changed pages (${PREVIEW_SCOPE} preview)."
+            echo
+            echo "It is published by [Deploy pull request preview](${SERVER_URL}/${REPO}/actions/workflows/deploy-pr-preview.yaml) when this run has finished, unless /preview started this run (job \"Publish\" below)."
+            echo "The result is written into the [preview comment](${SERVER_URL}/${REPO}/pull/${PR_NUMBER}) of the pull request; when GitHub Pages is full, the pull request also gets a new comment with the previews to replace."
+          } >> "${GITHUB_STEP_SUMMARY}"
 
       # .nojekyll is a hidden file of the build output.
       - name: Upload preview build

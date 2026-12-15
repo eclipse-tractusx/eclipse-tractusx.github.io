@@ -33,13 +33,16 @@
 #
 #   update-gh-pages.sh site <build-dir>
 #       Replace the production site with <build-dir>. The pull request previews
-#       in pr/ are kept.
+#       in pr/ are kept, and so is generated/ when <build-dir> has none.
 #   update-gh-pages.sh preview <pr-number> <build-dir>
 #       Replace the preview in pr/<pr-number> with <build-dir>. The production
 #       site and the other previews are kept.
 #   update-gh-pages.sh remove [<pr-number>...]
 #       Remove the previews in pr/<pr-number>. Without a number, only the space
 #       limit below is enforced.
+#   update-gh-pages.sh data <data-dir>
+#       Replace generated/ (data the site reads at run time, such as the product
+#       statistics) with <data-dir>. Everything else is kept.
 #
 # Space limit: GitHub Pages fails to deploy a site that is too large, and then
 # not even the production site is updated. Every mode therefore checks the space
@@ -57,7 +60,8 @@
 #   removed-previews   previews removed on request (remove mode), space separated
 #   evicted-previews   previews removed to stay within the space limit
 #   no-space           "true" if the preview did not fit and was not published
-#   needed-mb          with no-space: how many MB more the preview needs
+#   needed-mb          with no-space: how many MB of other previews must be removed
+#                      for the preview to fit (previews it was to replace included)
 #   replaced-previews  previews removed through REPLACE_PREVIEWS
 #   previews           the other previews as "<pr-number>:<MB>", oldest first
 #   deployed-at        preview mode: content of pr/<pr-number>/.deployed-at that was
@@ -110,6 +114,11 @@ case "${mode}" in
     else
       message="Remove previews of pull requests $*"
     fi
+    ;;
+  data)
+    [ "$#" -eq 2 ] || usage
+    source_dir="$(cd "$2" && pwd)"
+    message="Update generated data"
     ;;
   *)
     usage
@@ -244,11 +253,13 @@ enforce_space_limit() {
   if [ "${mode}" = "preview" ] && [ "${evict}" = "none" ]; then
     previews_mb="$(previews_size_mb)"
     if [ "${previews_mb}" -gt "${budget_mb}" ]; then
-      needed_mb=$(( previews_mb - budget_mb ))
-      echo "::notice title=No space for the preview::The preview of pull request ${pr_number} needs ${needed_mb} MB more than GitHub Pages has left. It is not published; replace another preview with /preview replace <number>."
       rm -rf "pr/${pr_number}"
       rmdir pr 2> /dev/null || true
       restore_replaced_previews
+      # Counted with the previews it was going to replace back in place, so
+      # replacing one preview of at least needed-mb makes space for it.
+      needed_mb=$(( $(previews_size_mb) + own_mb - budget_mb ))
+      echo "::notice title=No space for the preview::The preview of pull request ${pr_number} needs ${needed_mb} MB more than GitHub Pages has left. It is not published; replace another preview with /preview replace <number>, or remove one with /preview delete in its pull request."
       no_space=true
       return 0
     fi
@@ -311,7 +322,10 @@ write_outputs() {
 apply_change() {
   case "${mode}" in
     site)
-      find . -mindepth 1 -maxdepth 1 ! -name .git ! -name pr -exec rm -rf {} +
+      find . -mindepth 1 -maxdepth 1 ! -name .git ! -name pr ! -name generated -exec rm -rf {} +
+      if [ -d "${source_dir}/generated" ]; then
+        rm -rf generated
+      fi
       cp -R "${source_dir}/." .
       enforce_space_limit
       ;;
@@ -336,6 +350,12 @@ apply_change() {
           removed_previews+=("${number}")
         fi
       done
+      enforce_space_limit
+      ;;
+    data)
+      rm -rf generated
+      mkdir -p generated
+      cp -R "${source_dir}/." generated/
       enforce_space_limit
       ;;
   esac

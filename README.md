@@ -31,8 +31,10 @@ number rather than the branch name, and the build and the deployment are split i
 that code from a fork is never executed with write permissions.
 
 To keep the previews small enough for GitHub Pages, a preview only contains the pages the pull
-request changes; every other page of the preview opens on the live website. The comment lists the
-changed pages (see [the workflow documentation](.github/workflows/README.md#what-the-preview-contains)).
+request changes, also when it changes configuration, components or styles; every other page of the
+preview opens on the live website. The comment lists the changed pages, and committers can comment
+`/preview full` for a preview with every page, or `/preview delete` to remove a preview that is no
+longer needed (see [the workflow documentation](.github/workflows/README.md#what-the-preview-contains)).
 Every deployment also checks the space left on GitHub Pages and removes the oldest previews if
 needed, so the website itself can always be published. A removed preview can be published again
 with `gh workflow run deploy-pr-preview.yaml -f pr_number=<number>`
@@ -44,6 +46,7 @@ optionally remove the pages the branch does not change:
 ```bash
 BASE_URL=/pr/1234/ DOCS_KITS_VERSIONS=current npm run build
 git diff --name-only main... > changed-files.txt && node utils/prune-preview.js --changed-files changed-files.txt
+# Add --scope full to keep every page for changes outside the content folders (/preview full).
 npm run serve
 ```
 
