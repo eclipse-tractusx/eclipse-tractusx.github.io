@@ -566,6 +566,16 @@ export default function ProductDetail({ product, loading = false }) {
                       )}
                     </dd>
                   </div>
+                  {product.documentation && (
+                    <div className={styles.fact}>
+                      <dt>Documentation</dt>
+                      <dd>
+                        <a href={product.documentation} target="_blank" rel="noopener noreferrer">
+                          Read the docs <OpenInNewIcon className={styles.inlineOpen} />
+                        </a>
+                      </dd>
+                    </div>
+                  )}
                   <div className={styles.fact}>
                     <dt>Repositories</dt>
                     <dd>{product.repositories.length}</dd>

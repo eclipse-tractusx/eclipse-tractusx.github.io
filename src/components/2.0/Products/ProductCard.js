@@ -23,6 +23,7 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 import clsx from 'clsx';
 import GitHubIcon from '@mui/icons-material/GitHub';
 import FolderIcon from '@mui/icons-material/FolderOutlined';
+import MenuBookIcon from '@mui/icons-material/MenuBookOutlined';
 import SmartToyIcon from '@mui/icons-material/SmartToyOutlined';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForwardRounded';
 import NewIcon from '@mui/icons-material/AutoAwesomeRounded';
@@ -244,6 +245,18 @@ export default function ProductCard({ product, activity, showKind = true, showAc
           >
             <GitHubIcon />
             GitHub
+          </a>
+        )}
+        {product.documentation && (
+          <a
+            className={styles.cardAction}
+            href={product.documentation}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Read the ${product.name} documentation`}
+          >
+            <MenuBookIcon />
+            Docs
           </a>
         )}
         <Link className={clsx(styles.cardAction, styles.cardActionPrimary)} to={detailUrl} tabIndex={-1}>
