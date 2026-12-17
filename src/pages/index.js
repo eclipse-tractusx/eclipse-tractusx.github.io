@@ -26,6 +26,7 @@ import Link from '@docusaurus/Link';
 
 import HomePageHeader from "@site/src/components/HomePageHeader/index";
 import AboutUsCard from "@site/src/components/AboutUsCard";
+import AcceleratorTeaser from "@site/src/components/AcceleratorTeaser";
 import RoleBasedEnrtyComponent from "@site/src/components/RoleBasedEnrtyComponent";
 import { carouselRoleBased } from "@site/utils/carouselRoleBased";
 import KitsTitle from "@site/src/components/2.0/KitsTitle";
@@ -43,8 +44,10 @@ import SectionDivider from "@site/src/components/SectionDivider";
 import ProductSelection from "@site/src/components/ProductSelection";
 import CommunityMap from "@site/src/components/CommunityMap";
 import OrganizationCarousel from "@site/src/components/OrganizationCarousel";
+import AiSpotlight from "@site/src/components/AiSpotlight";
 import CategoryIcon from '@mui/icons-material/Category';
 import ExtensionIcon from '@mui/icons-material/Extension';
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 
 export default function Home() {
   const { siteConfig } = useDocusaurusContext();
@@ -66,11 +69,14 @@ export default function Home() {
       <main>
         <AboutUsCard {...aboutInput} />
         <OrganizationCarousel title="Our Community Partners" subtitle="Leading organizations that support and contribute to our open source project" />
+        <AcceleratorTeaser />
         <CommunitySneakPeek />
         <UpcomingEvents />
         <CommunityMap />
         <SectionDivider title="Our Products" icon={CategoryIcon} />
         <ProductSelection />
+        <SectionDivider title="AI" icon={AutoAwesomeIcon} disableAnimation />
+        <AiSpotlight />
         <SectionDivider title="KITs" icon={ExtensionIcon} color="#f5576c" disableAnimation />
         <KitsTitle />
         <KitsArchitecture industries={industries}/>

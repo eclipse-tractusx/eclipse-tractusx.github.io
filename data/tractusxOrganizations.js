@@ -97,7 +97,7 @@ export const tractusxOrganizations = [
   {
     "id": "lks-next",
     "name": "LKS Next",
-    "logo": "https://www.lksnext.com/wp-content/uploads/2020/04/lks-logo-negativo.png",
+    "logo": "https://www.lksnext.com/wp-content/themes/lks-next/assets/images/logo.svg",
     "logoScale": 1.8,
     "url": "https://www.lksnext.com/en/"
   },
