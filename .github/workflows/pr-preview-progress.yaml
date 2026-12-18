@@ -1,0 +1,189 @@
+#********************************************************************************
+# Copyright (c) 2026 Contributors to the Eclipse Foundation
+#
+# See the NOTICE file(s) distributed with this work for additional
+# information regarding copyright ownership.
+#
+# This program and the accompanying materials are made available under the
+# terms of the Apache License, Version 2.0 which is available at
+# https://www.apache.org/licenses/LICENSE-2.0.
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
+# WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
+# License for the specific language governing permissions and limitations
+# under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+#*******************************************************************************/
+
+name: Pull request preview progress
+
+# Shows the build of every push to a pull request live in its preview comment,
+# from the moment the build starts, the same way /preview does for the builds
+# it starts:
+#
+#   building    the comment is written (or updated) as soon as the build of
+#               the push starts, and shows the step the build is at
+#   publishing  once the build has finished, "Deploy pull request preview"
+#               takes over and writes the preview link into the same comment
+#   failed      a failed build is shown in the comment, with its log
+#
+# A pull request that does not change the website gets no comment. The preview
+# of an earlier commit stays online, and is linked in the comment, until the
+# new one is published.
+#
+# Like "Deploy pull request preview", this workflow runs in the context of the
+# base repository with write access, also for pull requests from a fork. It
+# never checks out or runs code of the pull request: it only reads the build
+# run through the API.
+on:
+  workflow_run:
+    workflows:
+      - Build pull request preview
+    types:
+      - requested
+
+# One follower per build run. A newer push cancels the build of the older one
+# (see verify-build.yaml), and its own follower takes over the comment.
+concurrency:
+  group: pr-preview-progress-${{ github.event.workflow_run.id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  follow:
+    name: Show build progress
+    # Builds started by /preview (workflow_dispatch) show their progress in
+    # their own run (job "Show build progress" in verify-build.yaml).
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      # Only the scripts of the default branch.
+      - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
+        with:
+          path: tools
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Follow the build
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          PR_NUMBERS: ${{ toJSON(github.event.workflow_run.pull_requests.*.number) }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        with:
+          script: |
+            const preview = require(`${process.env.GITHUB_WORKSPACE}/tools/.github/scripts/preview-comment.js`);
+            const runId = Number(process.env.RUN_ID);
+            const headSha = process.env.HEAD_SHA;
+            const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const minutes = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`;
+
+            // The pull request of the build. GitHub only fills pull_requests
+            // for branches of this repository; a fork's pull request is found
+            // by the commit it is at.
+            let prNumber = (JSON.parse(process.env.PR_NUMBERS || '[]') || []).map(Number).find((n) => n > 0);
+            if (!prNumber) {
+              const open = await github.paginate(github.rest.pulls.list, { ...context.repo, state: 'open', base: process.env.DEFAULT_BRANCH, per_page: 100 });
+              prNumber = open.find((pr) => pr.head.sha === headSha)?.number;
+            }
+            if (!prNumber) {
+              core.info(`No open pull request is at ${headSha}.`);
+              return;
+            }
+
+            // Only the latest commit of an open pull request is shown.
+            const current = async () => {
+              const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: prNumber });
+              return pr.state === 'open' && pr.head.sha === headSha;
+            };
+            const write = async (progress) => {
+              if (!(await current())) {
+                core.info(`Pull request #${prNumber} is closed or has a newer commit; stopping.`);
+                return false;
+              }
+              await preview.update({ github, context, prNumber, state: 'building', progress });
+              return true;
+            };
+            const stepLines = (job) =>
+              (job.steps || [])
+                .filter((step) => !/^(Set up job|Post |Complete job)/.test(step.name))
+                .map((step) => {
+                  const icon = step.status === 'completed'
+                    ? (['success', 'skipped'].includes(step.conclusion) ? '✅' : '❌')
+                    : step.status === 'in_progress' ? '🔄' : '⬜';
+                  return `${icon} ${step.name}  `;
+                });
+
+            let last = '';
+            let written = false;
+            const deadline = Date.now() + 35 * 60 * 1000;
+            while (Date.now() < deadline) {
+              const { data: run } = await github.rest.actions.getWorkflowRun({ ...context.repo, run_id: runId });
+              const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, { ...context.repo, run_id: runId, per_page: 100 });
+              const changes = jobs.find((job) => job.name === 'Check for website changes');
+              const build = jobs.find((job) => job.name === 'Build preview');
+
+              // A pull request that does not change the website is not built
+              // and gets no comment; a run that waits for approval (first-time
+              // contributors from a fork) is shown once it was approved.
+              if (run.conclusion === 'action_required' || build?.conclusion === 'skipped' ||
+                  (changes?.status === 'completed' && changes.conclusion !== 'success')) {
+                core.info('The preview is not built in this run.');
+                return;
+              }
+
+              if (run.status === 'completed' || build?.status === 'completed') {
+                const result = build?.conclusion || run.conclusion;
+                if (result === 'cancelled' || !written) {
+                  // Replaced by a newer push, or finished before anything was
+                  // shown: the deployment writes the result.
+                  return;
+                }
+                if ((await preview.currentState({ github, context, prNumber })) !== 'building') {
+                  return;
+                }
+                if (result === 'success') {
+                  await write(preview.renderProgress({ step: 2, headSha, links: { build: build?.html_url || process.env.RUN_URL },
+                    result: 'The build has finished. The preview is being published; the link appears here in a few minutes.' }));
+                } else {
+                  await write(preview.renderProgress({ step: 1, failed: true, headSha, links: { build: build?.html_url || process.env.RUN_URL },
+                    result: `The build of this commit failed, so it is not published. See the [build log](${build?.html_url || process.env.RUN_URL}); the next push builds again.` }));
+                }
+                return;
+              }
+
+              const running = build && build.status === 'in_progress';
+              const active = running ? (build.steps || []).find((step) => step.status === 'in_progress') : null;
+              const started = build?.started_at ? new Date(build.started_at) : null;
+              const elapsed = running && started ? ` · ${minutes(Date.now() - started)} elapsed` : '';
+              const lines = [
+                active ? `Building: **${active.name}**${elapsed}` : build ? `Waiting for a runner${elapsed}` : 'Checking which pages the pull request changes',
+                ...(running ? ['', ...stepLines(build)] : []),
+              ];
+              // The comment is only edited when the step changed or a minute passed.
+              const key = `${active?.name || build?.status || 'changes'}|${started ? Math.floor((Date.now() - started) / 60000) : 0}`;
+              if (key !== last && (build || changes?.status === 'completed')) {
+                last = key;
+                try {
+                  if (!(await write(preview.renderProgress({ step: 1, headSha, links: { build: build?.html_url || process.env.RUN_URL }, result: lines.join('\n') })))) {
+                    return;
+                  }
+                  written = true;
+                } catch (error) {
+                  core.info(`Could not update the preview comment: ${error.message}`);
+                }
+              }
+              await sleep(10000);
+            }
