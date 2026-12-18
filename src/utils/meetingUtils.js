@@ -94,6 +94,27 @@ function parseTimeInTimezone(dateStr, timeStr, timezone = SOURCE_TIMEZONE) {
 }
 
 /**
+ * Whether a meeting is over and should no longer be shown: one day after the
+ * end of a one-time event (its endDate, or startDate), or one day after the
+ * last date (validUntil) of a recurring meeting. Meetings without such a date
+ * never expire.
+ */
+export function isMeetingExpired(meeting, now = new Date()) {
+  const recurrence = meeting?.recurrence;
+  if (!recurrence) {
+    return false;
+  }
+  const lastDate = recurrence.frequency === 'once'
+    ? (recurrence.endDate || recurrence.startDate)
+    : recurrence.validUntil;
+  if (!lastDate) {
+    return false;
+  }
+  const end = parseTimeInTimezone(lastDate, recurrence.endTime || '23:59', SOURCE_TIMEZONE);
+  return now.getTime() > addDays(end, 1).getTime();
+}
+
+/**
  * Convert a UTC date to a local Date object that displays correctly for the target timezone
  * This is needed because react-big-calendar always displays dates in the browser's local timezone
  */

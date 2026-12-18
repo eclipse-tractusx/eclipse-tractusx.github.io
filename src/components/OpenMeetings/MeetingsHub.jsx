@@ -33,7 +33,7 @@ import Typography from '@mui/material/Typography';
 import InputAdornment from '@mui/material/InputAdornment';
 import TextField from '@mui/material/TextField';
 import IconButton from '@mui/material/IconButton';
-import { meetings, MEETING_CATEGORIES, MEETING_PRIORITIES } from '@site/data/meetings';
+import { meetings as allMeetings, MEETING_CATEGORIES, MEETING_PRIORITIES } from '@site/data/meetings';
 import {
   generateCalendarEvents,
   getScheduleDescription,
@@ -41,11 +41,16 @@ import {
   formatTimeRange,
   getTimezoneAbbreviation,
   getWeekOfMonthLabel,
+  isMeetingExpired,
 } from '@site/src/utils/meetingUtils';
 import { detectTimezone, foldICSLine, VTIMEZONE_EUROPE_BERLIN } from '@site/src/utils/calendarUtils';
 import { addDays, format, startOfDay, endOfDay, addMonths, startOfMonth, endOfMonth, isSameDay, differenceInDays, differenceInHours, differenceInMinutes, isAfter, isBefore, startOfWeek, getDay } from 'date-fns';
 import { formatInTimeZone, toZonedTime, fromZonedTime } from 'date-fns-tz';
 import styles from './MeetingsHub.module.css';
+
+// Events and meetings that ended more than a day ago are not shown anywhere
+// on the page (tabs, agenda, calendar, links to a meeting).
+const meetings = allMeetings.filter(m => !isMeetingExpired(m));
 
 // ──────────────────────────── Constants ────────────────────────────
 
@@ -73,8 +78,9 @@ const CATEGORY_LABELS = {
   'one-time': 'Event',
 };
 
-const VIEWS = ['products', 'events', 'others', 'agenda', 'calendar'];
+const VIEWS = ['featured', 'products', 'events', 'others', 'agenda', 'calendar'];
 const VIEW_LABELS = {
+  featured: 'Featured',
   products: 'Products',
   events: 'Events',
   others: 'Others',
@@ -82,6 +88,7 @@ const VIEW_LABELS = {
   calendar: 'Calendar',
 };
 const VIEW_ICONS = {
+  featured: 'star',
   products: 'inventory_2',
   events: 'event',
   others: 'groups',
@@ -694,6 +701,91 @@ function HighlightHero({ meeting, timezone, onSelect, onDownload }) {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+function FeaturedCard({ meeting, timezone, onSelect, onDownload }) {
+  const next = getNextOccurrence(meeting, timezone);
+
+  return (
+    <div className={styles.featuredCard} onClick={() => onSelect(meeting)} role="button" tabIndex={0}>
+      <div className={styles.fcTop}>
+        <span className={`${styles.badge} ${getCategoryBadgeClass(meeting.category)}`}>
+          {CATEGORY_LABELS[meeting.category] || meeting.category}
+        </span>
+        <span className={styles.fcPriority}><Icon name="star" size={14} /> Featured</span>
+      </div>
+      <div className={styles.fcTitle}>{meeting.icon && <Icon name={meeting.icon} size={20} />} {meeting.title}</div>
+      <div className={styles.fcSchedule}>
+        <Icon name="repeat" size={15} /> {getScheduleDescription(meeting, timezone)}
+        {meeting.sessionLink && <PlatformBadge link={meeting.sessionLink} />}
+        <OnsiteBadge meeting={meeting} />
+      </div>
+      {next && (
+        <div className={styles.fcNext}>
+          <Icon name="event_upcoming" size={15} /> Next: {formatInTimeZone(next.utcStart, timezone, 'EEE, d MMM · HH:mm')} {getTimezoneAbbreviation(next.utcStart, timezone)}
+        </div>
+      )}
+      {next?.holidayInfo?.status === 'holiday' && (
+        <div className={styles.holidayAlert}>
+          <Icon name="celebration" size={14} />
+          <span><HolidayAlertText holidays={next.holidayInfo.holidays} /></span>
+        </div>
+      )}
+      {next?.holidayInfo?.status === 'skipped' && (
+        <div className={styles.holidayAlertSkipped}>
+          <Icon name="event_busy" size={14} />
+          <span>Next occurrence has been <strong>cancelled</strong></span>
+        </div>
+      )}
+      <div className={styles.fcDesc}>{meeting.description}</div>
+      <div className={styles.fcContact}>
+        {getContacts(meeting.contact).map((c, ci) => (
+          c.github ? (
+            <img key={ci} src={`https://github.com/${c.github}.png`} alt={c.name} className={styles.miniAvatar} title={c.name}
+              onError={e => { e.target.style.display = 'none'; e.target.nextSibling && (e.target.nextSibling.style.display = ''); }}
+            />
+          ) : null
+        ))}
+        {getContacts(meeting.contact).map((c, ci) => (
+          !c.github ? (
+            <span key={`i${ci}`} className={styles.miniAvatarText} title={c.name}>{getContactInitials(c)}</span>
+          ) : (
+            <span key={`i${ci}`} className={styles.miniAvatarText} title={c.name} style={{ display: 'none' }}>{getContactInitials(c)}</span>
+          )
+        ))}
+        <strong>{getContacts(meeting.contact).length === 1
+          ? getContactDisplay(meeting.contact)
+          : getContacts(meeting.contact).map(c => c.name?.split(' ')[0]).join(', ')}</strong>
+      </div>
+      <div className={styles.fcActions}>
+        {isOnDemand(meeting) ? (
+          <a href={getRequestMailto(meeting)}
+             className={`${styles.btn} ${styles.btnPrimary}`} onClick={e => e.stopPropagation()}>
+            <Icon name="mail" size={16} /> Request Meeting
+          </a>
+        ) : meeting.sessionLink && (
+          <a href={meeting.sessionLink} target="_blank" rel="noopener noreferrer"
+             className={`${styles.btn} ${styles.btnPrimary}`} onClick={e => e.stopPropagation()}>
+            <Icon name="videocam" size={16} /> {getPlatformShort(detectPlatform(meeting.sessionLink)) ? `Join ${getPlatformShort(detectPlatform(meeting.sessionLink))}` : 'Join Meeting'}
+          </a>
+        )}
+        <RegistrationAction meeting={meeting} variant={meeting.sessionLink ? 'secondary' : 'primary'} />
+        {next && (
+          <button
+             className={`${styles.btn} ${styles.btnSecondary}`} onClick={e => { e.stopPropagation(); onDownload(meeting); }}>
+            <Icon name="download" size={16} /> .ics
+          </button>
+        )}
+        {getMatrixChatUrl(meeting) && (
+          <a href={getMatrixChatUrl(meeting)} target="_blank" rel="noopener noreferrer"
+             className={`${styles.btn} ${styles.btnSecondary}`} onClick={e => e.stopPropagation()}>
+            <Icon name="chat" size={16} /> Chat
+          </a>
+        )}
+        <ShareButton meetingId={meeting.id} label="Share" />
+      </div>
     </div>
   );
 }
@@ -1894,7 +1986,7 @@ function MeetingDrawer({ meeting, timezone, onClose, onDownload }) {
 
 function MeetingsHubInner() {
   const [timezone, setTimezone] = useState(detectTimezone);
-  const [view, setView] = useState('products');
+  const [view, setView] = useState('featured');
   const [drawerMeeting, setDrawerMeeting] = useState(null);
   const [configuratorMeeting, setConfiguratorMeeting] = useState(null);
 
@@ -1968,19 +2060,26 @@ function MeetingsHubInner() {
     );
   }, [searchQuery]);
 
-  // Meetings filtered by category + search
+  // Featured: only meetings with 'featured' priority (highlights are in the hero, not here)
+  const featuredMeetings = useMemo(() =>
+    meetings.filter(m => m.priority === MEETING_PRIORITIES.FEATURED)
+      .filter(matchesSearch),
+    [matchesSearch],
+  );
+
+  // Non-featured meetings filtered by category + search (highlights fall into their category)
   const productMeetings = useMemo(() =>
-    meetings.filter(m => m.category === MEETING_CATEGORIES.PRODUCT)
+    meetings.filter(m => m.category === MEETING_CATEGORIES.PRODUCT && m.priority !== MEETING_PRIORITIES.FEATURED)
       .filter(matchesSearch),
     [matchesSearch],
   );
   const eventMeetings = useMemo(() =>
-    meetings.filter(m => m.category === MEETING_CATEGORIES.ONE_TIME)
+    meetings.filter(m => m.category === MEETING_CATEGORIES.ONE_TIME && m.priority !== MEETING_PRIORITIES.FEATURED)
       .filter(matchesSearch),
     [matchesSearch],
   );
   const otherMeetings = useMemo(() =>
-    meetings.filter(m => m.category === MEETING_CATEGORIES.GENERAL)
+    meetings.filter(m => m.category === MEETING_CATEGORIES.GENERAL && m.priority !== MEETING_PRIORITIES.FEATURED)
       .filter(matchesSearch),
     [matchesSearch],
   );
@@ -1993,10 +2092,11 @@ function MeetingsHubInner() {
 
   // Counts for tab badges
   const tabCounts = useMemo(() => ({
+    featured: featuredMeetings.length,
     products: productMeetings.length,
     events: eventMeetings.length,
     others: otherMeetings.length,
-  }), [productMeetings, eventMeetings, otherMeetings]);
+  }), [featuredMeetings, productMeetings, eventMeetings, otherMeetings]);
 
   return (
     <div className={styles.container}>
@@ -2156,6 +2256,27 @@ function MeetingsHubInner() {
       )}
 
       {/* Tab content — hidden during search */}
+      {!searchQuery && view === 'featured' && (
+        <>
+          <div className={styles.sectionLabel}>
+            <div className={styles.sectionTitle}><Icon name="star" size={14} /> Important Community Meetings</div>
+            <div className={styles.sectionDesc}>Where we all come together regularly to check development progress, align on releases, and discuss important cross-cutting topics. Make sure to join these recurring meetings and stay connected with the community.</div>
+          </div>
+          {featuredMeetings.length > 0 ? (
+            <div className={styles.featuredGrid}>
+              {featuredMeetings.map(m => (
+                <FeaturedCard key={m.id} meeting={m} timezone={timezone} onSelect={openDrawer} onDownload={openConfigurator} />
+              ))}
+            </div>
+          ) : (
+            <div style={{ padding: '40px 0', textAlign: 'center', color: 'var(--om-dimmed)' }}>No featured meetings match your search.</div>
+          )}
+          <div className={styles.priorityLegend}>
+            <span className={styles.priorityLegendItem}><Icon name="diamond" size={14} className={styles.priorityDiamond} /> Highlight &mdash; Major events, prepare ahead</span>
+            <span className={styles.priorityLegendItem}><Icon name="star" size={14} className={styles.priorityStar} /> Featured &mdash; Key recurring, don&apos;t miss</span>
+          </div>
+        </>
+      )}
       {!searchQuery && view === 'products' && <AllMeetingsView timezone={timezone} meetingsList={productMeetings} onSelect={openDrawer} onDownload={openConfigurator} />}
       {!searchQuery && view === 'events' && <AllMeetingsView timezone={timezone} meetingsList={eventMeetings} onSelect={openDrawer} onDownload={openConfigurator} />}
       {!searchQuery && view === 'others' && <AllMeetingsView timezone={timezone} meetingsList={otherMeetings} onSelect={openDrawer} onDownload={openConfigurator} />}

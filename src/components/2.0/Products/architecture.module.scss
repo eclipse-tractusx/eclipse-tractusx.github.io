@@ -543,3 +543,20 @@ $arc-space: 8px;
   text-decoration: line-through;
   text-decoration-color: rgba(220, 60, 60, 0.6);
 }
+
+.legendToggle {
+  margin-left: 14px;
+  padding: 1px 8px;
+  border: 1px solid var(--ifm-color-emphasis-400);
+  border-radius: $radius-control;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover,
+  &[aria-pressed='true'] {
+    border-color: var(--ifm-color-emphasis-600);
+    color: var(--ifm-color-emphasis-800);
+  }
+}
