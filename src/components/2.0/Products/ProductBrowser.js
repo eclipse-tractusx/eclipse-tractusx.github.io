@@ -128,6 +128,8 @@ export default function ProductBrowser({ items, title, grouped = false, onReset 
   const [maturity, setMaturity] = useState(ALL);
   const [onlyNew, setOnlyNew] = useState(false);
   const [activityFilter, setActivityFilter] = useState(ALL);
+  // Deprecated products are hidden until asked for (this toggle, or the Deprecated filter).
+  const [showDeprecated, setShowDeprecated] = useState(false);
   const activity = useProductActivity(items);
   const query = search.trim().toLowerCase();
 
@@ -138,7 +140,10 @@ export default function ProductBrowser({ items, title, grouped = false, onReset 
     kind: (product) => kind === ALL || getKinds(product).includes(kind),
     maturity: (product) => maturity === ALL || product.maturity === maturity,
     isNew: (product) => !onlyNew || product.isNew,
-    activity: (product) => activityFilter === ALL || activityOf(product) === activityFilter,
+    activity: (product) =>
+      activityFilter === ALL
+        ? showDeprecated || activityOf(product) !== 'deprecated'
+        : activityOf(product) === activityFilter,
   };
   const passes = (product, skip) =>
     Object.entries(tests).every(([name, test]) => name === skip || test(product));
@@ -146,6 +151,11 @@ export default function ProductBrowser({ items, title, grouped = false, onReset 
 
   const visible = searched.filter((product) => passes(product));
   const filtered = query || kind !== ALL || maturity !== ALL || onlyNew || activityFilter !== ALL;
+  const hidingDeprecated = !showDeprecated && activityFilter === ALL;
+  const deprecatedCount = count('activity', (product) => activityOf(product) === 'deprecated');
+  const total = hidingDeprecated
+    ? items.filter((product) => activityOf(product) !== 'deprecated').length
+    : items.length;
   const newCount = count('isNew', (product) => product.isNew);
 
   const kindOptions = [
@@ -170,7 +180,7 @@ export default function ProductBrowser({ items, title, grouped = false, onReset 
     })),
   ];
   const activityOptions = [
-    { id: ALL, label: 'All', count: count('activity', () => true) },
+    { id: ALL, label: 'All', count: count('activity', (product) => showDeprecated || activityOf(product) !== 'deprecated') },
     ...ACTIVITY_LEVELS.map((level) => ({
       id: level.id,
       label: level.label,
@@ -188,6 +198,7 @@ export default function ProductBrowser({ items, title, grouped = false, onReset 
     setMaturity(ALL);
     setOnlyNew(false);
     setActivityFilter(ALL);
+    setShowDeprecated(false);
   };
 
   const categories = grouped
@@ -205,7 +216,7 @@ export default function ProductBrowser({ items, title, grouped = false, onReset 
         <h2 className={styles.sectionTitle}>
           {title}
           <span className={styles.sectionCount}>
-            {filtered ? `${visible.length} of ${items.length}` : items.length}
+            {filtered ? `${visible.length} of ${total}` : total}
           </span>
           {onReset && (
             <button type="button" className={styles.resetLink} onClick={onReset}>
@@ -256,12 +267,23 @@ export default function ProductBrowser({ items, title, grouped = false, onReset 
             </>
           )}
         </FilterRow>
-        <FilterRow
-          label="Activity"
-          options={activityOptions}
-          value={activityFilter}
-          onChange={setActivityFilter}
-        />
+        <FilterRow label="Activity" options={activityOptions} value={activityFilter} onChange={setActivityFilter}>
+          {deprecatedCount > 0 && activityFilter === ALL && (
+            <>
+              <span className={styles.filterDivider} aria-hidden="true" />
+              <button
+                type="button"
+                className={clsx(styles.filterChip, showDeprecated && styles.filterChipOn)}
+                aria-pressed={showDeprecated}
+                onClick={() => setShowDeprecated(!showDeprecated)}
+                title="Deprecated products are hidden by default"
+              >
+                {showDeprecated ? 'Hide deprecated' : 'Show deprecated'}
+                <span className={styles.filterCount}>{deprecatedCount}</span>
+              </button>
+            </>
+          )}
+        </FilterRow>
         <details className={styles.maturityHelp}>
           <summary>
             <InfoIcon className={styles.maturityHelpIcon} />
