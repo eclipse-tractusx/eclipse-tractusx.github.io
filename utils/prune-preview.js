@@ -63,7 +63,11 @@
  *
  * Images, downloads and large static files that the pull request does not
  * change are not copied into the preview: the kept pages load them from the
- * live website, which has the very same files (see shareUnchangedAssets).
+ * live website, which has the very same files (see shareUnchangedAssets). A
+ * file is only shared once the live website was asked and serves it: an
+ * unchanged source can still be a new file of the build, for example when the
+ * pull request changes how it is loaded (an SVG that was inlined as a React
+ * component and is now emitted as an image).
  *
  * The kept pages that the pull request affects are written to
  * <build>/.preview-pages.json, so the deployment can link them.
@@ -122,11 +126,11 @@ const IMPORT_STATEMENT =
   /(?:^[ \t]*import\s+(?:[\w*{}\s,$]+?\s+from\s+)?|^[ \t]*export\s+[\w*{}\s,$]+?\s+from\s+|\b(?:require|import)\s*\(\s*|@(?:import|use|forward)\s+)(['"])([^'"\n]+)\1/gm;
 
 function parseArgs(argv) {
-  const args = { build: 'build', generated: '.docusaurus', static: 'static', scope: 'focused' };
+  const args = { build: 'build', generated: '.docusaurus', static: 'static', scope: 'focused', 'live-url': '' };
   for (let i = 0; i < argv.length; i += 2) {
     const key = argv[i].replace(/^--/, '');
     if (
-      !['build', 'generated', 'static', 'changed-files', 'scope'].includes(key) ||
+      !['build', 'generated', 'static', 'changed-files', 'scope', 'live-url'].includes(key) ||
       argv[i + 1] === undefined
     ) {
       throw new Error(`Unknown or incomplete argument: ${argv[i]}`);
@@ -473,6 +477,44 @@ function isChangedAsset(relative, changedFiles, changedBasenames) {
   return changedFiles.has(`static/${relative}`);
 }
 
+// Build paths (relative to the build folder) of the candidates whose source the
+// pull request does not change.
+function unchangedAssets(buildDir, candidates, changedFiles) {
+  const changedBasenames = new Set([...changedFiles].map((file) => path.posix.basename(file).toLowerCase()));
+  return candidates
+    .map((file) => toPosix(path.relative(buildDir, file)))
+    .filter((relative) => !isChangedAsset(relative, changedFiles, changedBasenames));
+}
+
+// Asks the live website which of the build paths it serves (HTTP HEAD, a few
+// requests at a time). A path that fails or does not answer with 2xx is left
+// out, so it stays in the preview: copying a file too many is cheap, a missing
+// image is not.
+async function findLiveFiles(liveUrl, relatives, { concurrency = 16, timeoutMs = 15000 } = {}) {
+  const base = liveUrl.endsWith('/') ? liveUrl : `${liveUrl}/`;
+  const live = new Set();
+  const queue = [...relatives];
+  const worker = async () => {
+    while (queue.length > 0) {
+      const relative = queue.shift();
+      try {
+        const response = await fetch(new URL(encodeURI(relative), base), {
+          method: 'HEAD',
+          redirect: 'follow',
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+        if (response.ok) {
+          live.add(relative);
+        }
+      } catch {
+        // Not reachable: keep the file in the preview.
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, queue.length) }, worker));
+  return live;
+}
+
 // Loads the images, downloads and large static files that the pull request does
 // not change from the live website instead of copying them into the preview.
 // The preview is served from /pr/<number>/ on the same GitHub Pages site as the
@@ -483,13 +525,15 @@ function isChangedAsset(relative, changedFiles, changedBasenames) {
 // A preview that loads a file from the live website shows it as long as the
 // live website has it: once main changes that file, older previews show the
 // new version, or none if it was removed.
-function shareUnchangedAssets(buildDir, baseUrl, candidates, changedFiles) {
-  const changedBasenames = new Set([...changedFiles].map((file) => path.posix.basename(file).toLowerCase()));
+//
+// liveFiles (optional) is the set of build paths the live website serves (see
+// findLiveFiles). When it is given, a file that is not in it stays in the
+// preview even if its source is unchanged.
+function shareUnchangedAssets(buildDir, baseUrl, candidates, changedFiles, liveFiles) {
   const shared = new Map();
-  for (const file of candidates) {
-    const relative = toPosix(path.relative(buildDir, file));
-    if (!isChangedAsset(relative, changedFiles, changedBasenames)) {
-      shared.set(relative, { file, total: 0, rewritten: 0 });
+  for (const relative of unchangedAssets(buildDir, candidates, changedFiles)) {
+    if (!liveFiles || liveFiles.has(relative)) {
+      shared.set(relative, { file: path.join(buildDir, relative), total: 0, rewritten: 0 });
     }
   }
   if (shared.size === 0) {
@@ -563,7 +607,7 @@ function shareUnchangedAssets(buildDir, baseUrl, candidates, changedFiles) {
   return { removed, bytes };
 }
 
-function main() {
+async function main() {
   const args = parseArgs(process.argv.slice(2));
   const buildDir = path.resolve(args.build);
   const generatedDir = path.resolve(args.generated);
@@ -575,6 +619,7 @@ function main() {
 
   const config = fs.readFileSync(path.join(generatedDir, 'docusaurus.config.mjs'), 'utf8');
   const baseUrl = (config.match(/"baseUrl":\s*"([^"]+)"/) || [])[1];
+  const liveUrl = args['live-url'] || (config.match(/"url":\s*"([^"]+)"/) || [])[1];
   if (!baseUrl || baseUrl === '/') {
     throw new Error('Refusing to prune a build with baseUrl "/": only pull request previews may be pruned.');
   }
@@ -688,12 +733,14 @@ function main() {
   }
   unreferenced.forEach((file) => fs.rmSync(file, { force: true }));
   const removedSet = new Set(unreferenced);
-  const sharedAssets = shareUnchangedAssets(
-    buildDir,
-    baseUrl,
-    candidates.filter((file) => !removedSet.has(file) && fs.existsSync(file)),
-    new Set(changedFiles),
-  );
+  const remaining = candidates.filter((file) => !removedSet.has(file) && fs.existsSync(file));
+  const unchanged = unchangedAssets(buildDir, remaining, new Set(changedFiles));
+  const liveFiles = liveUrl ? await findLiveFiles(liveUrl, unchanged) : new Set();
+  const notLive = unchanged.filter((relative) => !liveFiles.has(relative));
+  if (notLive.length > 0) {
+    console.log(`Keeping ${notLive.length} unchanged images and files that ${liveUrl || 'the live website'} does not serve, for example ${notLive.slice(0, 3).join(', ')}.`);
+  }
+  const sharedAssets = shareUnchangedAssets(buildDir, baseUrl, remaining, new Set(changedFiles), liveFiles);
   removeEmptyDirs(buildDir);
 
   const pages = [...affectedPages].sort();
@@ -725,12 +772,10 @@ function main() {
 }
 
 if (require.main === module) {
-  try {
-    main();
-  } catch (error) {
+  main().catch((error) => {
     console.error(error.message);
     process.exit(1);
-  }
+  });
 }
 
 module.exports = {
@@ -738,6 +783,7 @@ module.exports = {
   isAffected,
   commonRoutePrefix,
   shareUnchangedAssets,
+  findLiveFiles,
   readImportGraph,
   importersOf,
 };

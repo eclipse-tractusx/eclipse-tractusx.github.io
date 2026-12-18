@@ -191,6 +191,38 @@ const config = {
       },
       {},
     ],
+    // -- KIT logos and gallery images as files instead of inline React components --
+    // data/kitsData.js and utils/kitsGallery.js import about 60 draw.io SVGs (with
+    // embedded fonts) from static/img/kits/. SVGR would turn each one into a React
+    // component, and Docusaurus only shares a module between pages through one common
+    // chunk when more than half of all pages use it (its other split chunk groups are
+    // off). These two modules stay below that limit, so every page chunk that needs
+    // them carried its own copy of all the drawings, and pre-rendered HTML pages
+    // inlined them again. Loading the SVGs from these two files as URLs serves each
+    // drawing once as a file; the components render them with <img src>.
+    // The import lines in the data files stay as they are (utils/prerenderKitLogos.js
+    // reads them to find each logo).
+    function kitSvgAsUrlPlugin() {
+      const kitSvgIssuers = /[\\/](?:data[\\/]kitsData|utils[\\/]kitsGallery)\.js$/;
+      return {
+        name: 'kit-svg-as-url',
+        configureWebpack(config) {
+          // The SVGR plugin (preset-classic, set up before this plugin) wraps the
+          // Docusaurus SVG rule in a "oneOf": SVGR for JS/MDX issuers, otherwise
+          // the url loader (last entry). Put a url loader entry for the two data
+          // files in front of SVGR.
+          const svgRule = config.module.rules.find(
+            (rule) => rule && Array.isArray(rule.oneOf) && String(rule.test) === String(/\.svg$/i),
+          );
+          if (!svgRule) {
+            throw new Error('kit-svg-as-url: the SVGR rule for .svg files was not found.');
+          }
+          const urlLoaderRule = svgRule.oneOf[svgRule.oneOf.length - 1];
+          svgRule.oneOf.unshift({ issuer: kitSvgIssuers, use: urlLoaderRule.use });
+          return {};
+        },
+      };
+    },
     // -- AI agent profiles: one page per agent in data/aiAgents.js at /ai/agents/<id>,
     //    all rendered by the same component --
     function aiAgentProfilesPlugin(context) {

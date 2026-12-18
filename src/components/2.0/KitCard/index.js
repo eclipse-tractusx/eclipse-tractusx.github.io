@@ -57,7 +57,9 @@ const KitCard = ({ kit }) => {
           className={styles.kitCard}
         >
           <div className={styles.kitCard__iconContainer}>
-            <kit.logo 
+            <img
+              src={kit.logo}
+              alt={kit.name}
               className={styles.kitCard__icon} 
               style={{
                 width: kit.logoWidth ? `${kit.logoWidth}px` : undefined,

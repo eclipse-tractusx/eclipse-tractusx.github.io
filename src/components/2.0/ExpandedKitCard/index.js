@@ -144,7 +144,9 @@ const ExpandedKitCard = ({ kit }) => {
 
           {/* Fixed top section with icon only */}
           <div className={styles.expandedKitCard__iconSection}>
-            <kit.logo 
+            <img
+              src={kit.logo}
+              alt=""
               className={styles.expandedKitCard__icon}
               style={{
                 '--logo-width': `${Math.round((kit.logoWidth || 80) * 1.25)}px`, // 25% bigger
