@@ -18,7 +18,7 @@ const previewCommit = /^[0-9a-f]{40}$/.test(process.env.PREVIEW_COMMIT || '') ? 
 const previewPullRequestUrl = `https://github.com/eclipse-tractusx/eclipse-tractusx.github.io/pull/${previewPullRequest}`;
 
 // Change this id to show the announcement bar again to everyone who closed it.
-const announcementBarId = previewPullRequest ? `pr-preview-${previewPullRequest}` : 'announcementBar-v26.09';
+const announcementBarId = previewPullRequest ? `pr-preview-${previewPullRequest}` : 'announcementBar-website-winter-update-2026';
 
 // A pull request preview only contains the pages the pull request changes (see
 // utils/prune-preview.js). GitHub Pages answers every other /pr/<number>/... path
@@ -377,7 +377,7 @@ const config = {
         id: announcementBarId,
         content: previewPullRequest
           ? `🔍 Preview of <a href="${previewPullRequestUrl}">pull request #${previewPullRequest}</a>${previewCommit ? ` at commit <a href="${previewPullRequestUrl}/commits/${previewCommit}"><code>${previewCommit.slice(0, 7)}</code></a>` : ''}. It only contains the pages the pull request changes, all other pages open on the <a href="https://eclipse-tractusx.github.io/">live website</a>.`
-          : `🎉️ Get to know us on our new <b><a href="/AboutUs">About Us</a></b> page (<a href="/blog/new-about-us-page">read more</a>) · New <b><a href="/">Homepage</a></b> information 🥳️`,
+          : `🎉️ What's new on the website: <b><a href="/CommunityBases">Community Bases</a></b>, <b><a href="/Products">Software</a></b>, <b><a href="/ai">AI</a></b> and <b><a href="/AboutUs/faq">FAQ</a></b> · <a href="/blog/website-winter-update-2026">Read the news</a> 🥳️`,
       },
       navbar: {
         title: 'Eclipse Tractus-X',

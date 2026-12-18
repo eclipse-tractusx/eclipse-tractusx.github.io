@@ -26,7 +26,7 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForwardRounded';
 import InfoIcon from '@mui/icons-material/InfoOutlined';
 import WarningIcon from '@mui/icons-material/WarningAmberRounded';
 import NewIcon from '@mui/icons-material/AutoAwesomeRounded';
-import { productCategories, productKinds, maturityLevels, DEPRECATION_NOTICE } from '@site/data/productsData';
+import { productCategories, productKinds, maturityLevels, DEPRECATION_NOTICE, deprecatedRepositories } from '@site/data/productsData';
 import ProductCard, {
   ACTIVITY_ICONS,
   ActivityBadge,
@@ -128,6 +128,7 @@ export default function ProductBrowser({ items, title, grouped = false, onReset 
   const [maturity, setMaturity] = useState(ALL);
   const [onlyNew, setOnlyNew] = useState(false);
   const [activityFilter, setActivityFilter] = useState(ALL);
+  const [showDeprecated, setShowDeprecated] = useState(false);
   const activity = useProductActivity(items);
   const query = search.trim().toLowerCase();
 
@@ -139,13 +140,14 @@ export default function ProductBrowser({ items, title, grouped = false, onReset 
     maturity: (product) => maturity === ALL || product.maturity === maturity,
     isNew: (product) => !onlyNew || product.isNew,
     activity: (product) => activityFilter === ALL || activityOf(product) === activityFilter,
+    deprecated: (product) => showDeprecated || activityOf(product) !== 'deprecated',
   };
   const passes = (product, skip) =>
     Object.entries(tests).every(([name, test]) => name === skip || test(product));
   const count = (skip, extra) => searched.filter((product) => passes(product, skip) && extra(product)).length;
 
   const visible = searched.filter((product) => passes(product));
-  const filtered = query || kind !== ALL || maturity !== ALL || onlyNew || activityFilter !== ALL;
+  const filtered = query || kind !== ALL || maturity !== ALL || onlyNew || activityFilter !== ALL || !showDeprecated;
   const newCount = count('isNew', (product) => product.isNew);
 
   const kindOptions = [
@@ -188,6 +190,7 @@ export default function ProductBrowser({ items, title, grouped = false, onReset 
     setMaturity(ALL);
     setOnlyNew(false);
     setActivityFilter(ALL);
+    setShowDeprecated(false);
   };
 
   const categories = grouped
@@ -258,10 +261,23 @@ export default function ProductBrowser({ items, title, grouped = false, onReset 
         </FilterRow>
         <FilterRow
           label="Activity"
-          options={activityOptions}
+          options={showDeprecated ? activityOptions : activityOptions.filter((option) => option.id !== 'deprecated')}
           value={activityFilter}
           onChange={setActivityFilter}
-        />
+        >
+          <span className={styles.filterDivider} aria-hidden="true" />
+          <button
+            type="button"
+            className={clsx(styles.filterChip, styles.filterChip_deprecated, showDeprecated && styles.filterChipOn)}
+            aria-pressed={showDeprecated}
+            onClick={() => {
+              setShowDeprecated(!showDeprecated);
+              if (showDeprecated && activityFilter === 'deprecated') setActivityFilter(ALL);
+            }}
+          >
+            {showDeprecated ? 'Hide deprecated' : 'Show deprecated'}
+          </button>
+        </FilterRow>
         <details className={styles.maturityHelp}>
           <summary>
             <InfoIcon className={styles.maturityHelpIcon} />
@@ -294,7 +310,7 @@ export default function ProductBrowser({ items, title, grouped = false, onReset 
         </details>
       </div>
 
-      {activityFilter === 'deprecated' && (
+      {showDeprecated && (
         <div className={styles.notice} role="note">
           <WarningIcon className={styles.noticeIcon} />
           <div>
@@ -306,6 +322,18 @@ export default function ProductBrowser({ items, title, grouped = false, onReset 
               </a>
               .
             </p>
+            <details>
+              <summary>View the 18 archived repositories</summary>
+              <ul>
+                {Object.entries(deprecatedRepositories).map(([name, entry]) => (
+                  <li key={name}>
+                    <a href={`https://github.com/eclipse-tractusx/${name}`}>{name}</a>
+                    {' — '}{entry.reason}{' '}
+                    <a href={entry.ticket}>Discussion</a>
+                  </li>
+                ))}
+              </ul>
+            </details>
           </div>
         </div>
       )}

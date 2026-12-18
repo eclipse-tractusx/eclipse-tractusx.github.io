@@ -17,7 +17,7 @@
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from '@docusaurus/Link';
 import clsx from 'clsx';
 import GitHubIcon from '@mui/icons-material/GitHub';
@@ -83,20 +83,36 @@ function Node({ name, url, lead, meta }) {
 }
 
 export default function RepoTree({ repositories }) {
+  const [showDeprecated, setShowDeprecated] = useState(false);
   const { groups, untracked } = buildRepoGroups(repositories);
+  const hasDeprecated = [...untracked, ...groups.flatMap((group) => [
+    group.name, ...group.repositories.map((child) => child.name),
+  ])].some((name) => deprecatedRepositories[name]);
+  const visibleGroups = groups.map((group) => ({
+    ...group,
+    showLead: showDeprecated || !deprecatedRepositories[group.name],
+    repositories: group.repositories.filter((child) => showDeprecated || !deprecatedRepositories[child.name]),
+  })).filter((group) => group.showLead || group.repositories.length);
+  const visibleUntracked = untracked.filter((name) => showDeprecated || !deprecatedRepositories[name]);
 
   return (
     <div className={styles.tree}>
-      {groups.map((group) => (
+      {hasDeprecated && (
+        <button type="button" className={styles.treeToggle} aria-pressed={showDeprecated}
+          onClick={() => setShowDeprecated(!showDeprecated)}>
+          {showDeprecated ? 'Hide deprecated repositories' : 'Show deprecated repositories'}
+        </button>
+      )}
+      {visibleGroups.map((group) => (
         <div key={group.name} className={styles.treeGroup}>
-          <Node
+          {group.showLead && <Node
             lead
             name={group.name}
             url={group.url}
             meta={[group.product !== group.name && group.product, group.repoCategory]
               .filter(Boolean)
               .join(' · ')}
-          />
+          />}
           {group.repositories.length > 0 && (
             <ul className={styles.branches}>
               {group.repositories.map((child) => (
@@ -109,13 +125,13 @@ export default function RepoTree({ repositories }) {
         </div>
       ))}
 
-      {untracked.length > 0 && (
+      {visibleUntracked.length > 0 && (
         <div className={styles.treeGroup}>
           <p className={styles.treeLabel}>
             Not described in a <code>.tractusx</code> file yet
           </p>
           <ul className={styles.flatList}>
-            {untracked.map((name) => (
+            {visibleUntracked.map((name) => (
               <li key={name}>
                 <Node name={name} url={`${ORG_URL}/${name}`} />
               </li>

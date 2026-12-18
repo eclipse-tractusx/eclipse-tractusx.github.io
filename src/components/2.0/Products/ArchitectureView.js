@@ -17,7 +17,7 @@
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from '@docusaurus/Link';
 import clsx from 'clsx';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForwardRounded';
@@ -31,10 +31,10 @@ import styles from './architecture.module.scss';
 const STANDARDS = ['Catena-X and other -X initiatives', 'Eclipse Dataspace Working Group', 'IDSA', 'IDTA'];
 const UPSTREAM = ['Eclipse Dataspace Components', 'Eclipse BaSyx', 'Eclipse Dataspace Protocol'];
 
-function Chips({ items, highlight }) {
+function Chips({ items, highlight, showDeprecated }) {
   return (
     <ul className={styles.chips}>
-      {items.map((product) => (
+      {items.filter((product) => showDeprecated || !isDeprecated(product)).map((product) => (
         <li key={product.id}>
           <Link
             className={clsx(
@@ -81,8 +81,13 @@ function BlockHead({ id, title, tagline }) {
  * marks the products of the selected adopter profile.
  */
 export default function ArchitectureView({ highlight = null }) {
+  const [showDeprecated, setShowDeprecated] = useState(false);
   return (
     <div className={styles.wrap}>
+      <button type="button" className={styles.deprecatedToggle} aria-pressed={showDeprecated}
+        onClick={() => setShowDeprecated(!showDeprecated)}>
+        {showDeprecated ? 'Hide deprecated' : 'Show deprecated'}
+      </button>
       <div className={styles.ecosystem}>
         <span className={styles.ecosystemLabel}>Aligned with</span>
         {STANDARDS.map((name) => (
@@ -113,7 +118,7 @@ export default function ArchitectureView({ highlight = null }) {
 
         <div className={clsx(styles.block, styles.useCases)}>
           <BlockHead id="use-cases" title="Use case apps" />
-          <Chips items={getProductsByCategory('use-cases')} highlight={highlight} />
+          <Chips items={getProductsByCategory('use-cases')} highlight={highlight} showDeprecated={showDeprecated} />
         </div>
 
         <Link to="/community/open-meetings" className={styles.community}>
@@ -128,7 +133,7 @@ export default function ArchitectureView({ highlight = null }) {
 
         <div className={clsx(styles.block, styles.tools)}>
           <BlockHead id="qa-testing-tools" title="Tools, testing & AI" />
-          <Chips items={getProductsByCategory('qa-testing-tools')} highlight={highlight} />
+          <Chips items={getProductsByCategory('qa-testing-tools')} highlight={highlight} showDeprecated={showDeprecated} />
         </div>
 
         <div className={clsx(styles.block, styles.core)}>
@@ -136,11 +141,11 @@ export default function ArchitectureView({ highlight = null }) {
           <div className={styles.coreParts}>
             <div className={styles.corePart}>
               <BlockHead id="industry-core-foundation" />
-              <Chips items={getProductsByCategory('industry-core-foundation')} highlight={highlight} />
+              <Chips items={getProductsByCategory('industry-core-foundation')} highlight={highlight} showDeprecated={showDeprecated} />
             </div>
             <div className={styles.corePart}>
               <BlockHead id="dataspace-foundation" />
-              <Chips items={getProductsByCategory('dataspace-foundation')} highlight={highlight} />
+              <Chips items={getProductsByCategory('dataspace-foundation')} highlight={highlight} showDeprecated={showDeprecated} />
             </div>
           </div>
         </div>

@@ -128,7 +128,7 @@ export const ACTIVITY_LEVELS = [
     id: 'deprecated',
     label: 'Deprecated',
     description:
-      'Proposed for archiving under TRG 7.09, or all repositories are archived. No more security fixes.',
+      'Deprecated under TRG 7.09, or all repositories are archived. No more security fixes.',
   },
 ];
 
@@ -178,7 +178,7 @@ export function sortProducts(list) {
 export const DEPRECATED_GROUP = {
   id: 'deprecated',
   plural: 'Deprecated',
-  description: 'Proposed for deprecation under TRG 7.09. Kept here until the repositories are archived.',
+  description: 'Deprecated under TRG 7.09. Archived repositories remain readable.',
 };
 
 /**

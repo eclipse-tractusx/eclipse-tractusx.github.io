@@ -97,7 +97,7 @@ function DeprecationNotice({ product }) {
     <div className={styles.deprecation} role="note">
       <WarningIcon className={styles.deprecationIcon} />
       <div>
-        <strong>Deprecated: proposed for archiving under TRG 7.09</strong>
+        <strong>Deprecated and archived under TRG 7.09</strong>
         <p>
           {deprecation.reason} Archived repositories stay readable, and existing Helm charts and container
           images stay available, but there are no more security fixes. If you run it, plan to replace it.
@@ -353,7 +353,7 @@ export default function ProductDetail({ product, loading = false }) {
 
   const category = getCategory(product.category);
   const primaryRepo = product.repositories[0];
-  const related = getProductsByCategory(product.category).filter((item) => item.id !== product.id);
+  const related = getProductsByCategory(product.category).filter((item) => item.id !== product.id && !item.deprecation);
   const { groups } = buildRepoGroups(product.repositories);
   const releaseRepos = [
     ...new Set([

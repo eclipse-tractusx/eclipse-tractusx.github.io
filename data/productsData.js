@@ -227,12 +227,11 @@ const maturityLevels = [
   },
 ];
 
-// The 18 repositories proposed for deprecation under TRG 7.09 (announced on tractusx-dev on
-// 25 November 2026, overview in sig-infra#611). Archived repositories stay readable and can be
-// reactivated when a team commits to maintain them.
+// The 18 repositories archived under TRG 7.09 (sig-infra#611, .eclipsefdn#162).
+// Archived repositories stay readable and can be reactivated when a team commits to maintain them.
 const DEPRECATION_NOTICE = {
-  title: '18 repositories proposed for deprecation',
-  text: 'They are not maintained and have open critical or high security alerts. Archived repositories stay readable, and existing Helm charts and container images stay available, but they get no more security fixes. If you depend on one and can maintain it, comment on its ticket.',
+  title: '18 repositories deprecated and archived',
+  text: 'These repositories were archived because they were not maintained; most also had open critical or high security alerts. They remain readable, and existing Helm charts and container images stay available, but they receive no more security fixes. If you depend on one and can maintain it, comment on its ticket.',
   trg: '/docs/release/trg-7/trg-7-09',
   url: 'https://github.com/eclipse-tractusx/sig-infra/issues/611',
 };
