@@ -20,11 +20,13 @@
 /*
  * Writes the preview comment of a pull request. Every pull request has at most
  * one such comment, recognized by MARKER. It always shows the current state of
- * the preview: published (with the commit it was built from), not published
- * (no space) or removed (and why).
+ * the preview: building (with the progress of the build of a push), published
+ * (with the commit it was built from), not published (no space) or removed
+ * (and why).
  *
  * Used with actions/github-script by "Deploy pull request preview" and "Remove
- * pull request preview", both from the default branch:
+ * pull request preview" and "Pull request preview progress", all from the
+ * default branch:
  *
  *   const preview = require(`${process.env.GITHUB_WORKSPACE}/tools/.github/scripts/preview-comment.js`);
  *   await preview.update({ github, context, prNumber, state: 'published', ... });
@@ -34,6 +36,10 @@ const fs = require('fs');
 
 const MARKER = '<!-- pr-preview-comment -->';
 const SHA_MARKER = /<!-- pr-preview-sha: ([0-9a-f]{40}) -->/;
+// While a push is built, the comment remembers the state it showed before, so
+// the deployment still sees it (for example "no-space", which is only
+// announced once).
+const PREVIOUS_STATE_MARKER = /<!-- pr-preview-previous-state: ([a-z-]+) -->/;
 const SITE = 'https://eclipse-tractusx.github.io';
 const MAX_LISTED_PAGES = 15;
 const SAFE_PAGE = /^\/[A-Za-z0-9._~/%-]{0,300}$/;
@@ -139,7 +145,7 @@ function spaceTable({ prNumber, previews, neededMb, command }) {
 // pagesPending marks a published preview that GitHub Pages did not serve yet.
 // infoFile (published) and scope (no-space) tell a full preview (/preview full)
 // from the focused one.
-function render({ repo, prNumber, state, headSha, previousSha, runUrl, pagesFile, infoFile, scope, previewMb, space, reason, replacedBy, previews, neededMb, pagesPending = false, now = new Date() }) {
+function render({ repo, prNumber, state, headSha, previousSha, previousState, progress, runUrl, pagesFile, infoFile, scope, previewMb, space, reason, replacedBy, previews, neededMb, pagesPending = false, now = new Date() }) {
   const url = `${SITE}/pr/${prNumber}/`;
   // The state marker tells the next deployment what the comment showed before.
   const lines = [MARKER, `<!-- pr-preview-state: ${state} -->`, '## 🔍 Pull request preview', ''];
@@ -147,7 +153,22 @@ function render({ repo, prNumber, state, headSha, previousSha, runUrl, pagesFile
   const build = runUrl ? ` · [build](${runUrl})` : '';
   const updated = `🕒 ${now.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 
-  if (state === 'published') {
+  if (state === 'building') {
+    // progress: the Markdown of renderProgress. The preview of an earlier
+    // commit stays online until the deployment replaces it, and its commit
+    // marker is kept, so /preview status still knows what is online.
+    lines.splice(2, 0, `<!-- pr-preview-previous-state: ${/^[a-z-]+$/.test(previousState || '') ? previousState : 'none'} -->`);
+    lines.push(String(progress || ''), '');
+    const online = previousState === 'published' && isSha(previousSha);
+    if (online) {
+      lines.push(`🌐 The preview of the previous commit ${commitLink(repo, prNumber, previousSha)} stays online at ${url} until this one is published.`, '');
+    }
+    lines.push('> This comment follows the build of the latest push and shows the preview link once it is published.');
+    if (online) {
+      lines.push('', `<!-- pr-preview-sha: ${previousSha} -->`);
+    }
+    return lines.join('\n');
+  } else if (state === 'published') {
     const pages = readChangedPages(pagesFile);
     lines.push(`🌐 **Preview URL:** ${url}`, '');
     if (pagesPending) {
@@ -226,6 +247,14 @@ function render({ repo, prNumber, state, headSha, previousSha, runUrl, pagesFile
   return lines.join('\n');
 }
 
+// The state the preview comment shows now, as written by its state marker
+// ("building" included), or null without a comment.
+async function currentState({ github, context, prNumber }) {
+  const { owner, repo } = context.repo;
+  const existing = await findComment(github, owner, repo, prNumber);
+  return existing ? String(existing.body).match(/<!-- pr-preview-state: ([a-z-]+) -->/)?.[1] || 'unknown' : null;
+}
+
 async function findComment(github, owner, repo, prNumber) {
   const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: prNumber, per_page: 100 });
   return comments.find((comment) => comment.body?.startsWith(MARKER));
@@ -270,6 +299,10 @@ async function syncLabel({ github, owner, repo, prNumber, online }) {
 // comment written before the marker existed, from its text.
 function commentState(body) {
   const marked = String(body || '').match(/<!-- pr-preview-state: ([a-z-]+) -->/)?.[1];
+  if (marked === 'building') {
+    const previous = String(body).match(PREVIOUS_STATE_MARKER)?.[1];
+    return previous && previous !== 'none' ? previous : 'unknown';
+  }
   if (marked) {
     return marked;
   }
@@ -282,15 +315,23 @@ async function update({ github, context, prNumber, create = true, ...options }) 
   const { owner, repo } = context.repo;
   const existing = await findComment(github, owner, repo, prNumber);
   const previousSha = existing?.body?.match(SHA_MARKER)?.[1];
-  const body = render({ repo: `${owner}/${repo}`, prNumber, previousSha, ...options });
+  const previousState = commentState(existing?.body);
+  let body = render({ repo: `${owner}/${repo}`, prNumber, previousSha, previousState, ...options });
+  if (options.state === 'building') {
+    body = await withImageFallback(body);
+  }
   let url = existing?.html_url || null;
   if (existing) {
     await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
   } else if (create) {
     ({ data: { html_url: url } } = await github.rest.issues.createComment({ owner, repo, issue_number: prNumber, body }));
   }
-  await syncLabel({ github, owner, repo, prNumber, online: options.state === 'published' });
-  return { previousState: commentState(existing?.body), url };
+  // While a push is built, the label keeps showing whether the preview of
+  // the earlier commit is online.
+  if (options.state !== 'building') {
+    await syncLabel({ github, owner, repo, prNumber, online: options.state === 'published' });
+  }
+  return { previousState, url };
 }
 
 // Tells the pull request in a new comment that its preview was not published
@@ -516,7 +557,7 @@ async function updateStatusComments({ github, context, core, prNumber, statusId,
 }
 
 module.exports = {
-  MARKER, LABEL, render, update, syncLabel, numbers, readChangedPages, readPreviewInfo, parsePreviews, notifyReplaced, notifyEvicted,
+  MARKER, LABEL, render, update, currentState, syncLabel, numbers, readChangedPages, readPreviewInfo, parsePreviews, notifyReplaced, notifyEvicted,
   spaceTable, commentState, notifyNoSpace,
   PENDING_MARKER, renderProgress, statusBody, updateStatusComments, withImageFallback,
 };

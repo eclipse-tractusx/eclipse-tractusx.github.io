@@ -10,6 +10,7 @@ when it runs and how the workflows depend on each other.
 | [Build and deploy gh-pages](build-and-deploy-gh-pages.yaml) | push to `main` | Builds and publishes the production site | yes (root) |
 | [Build pull request preview](verify-build.yaml) | pull request to `main`; `/preview` on a pull request to another branch | Checks that the complete site builds (pull requests to `main` only), produces a preview with only the changed pages | no |
 | [Deploy pull request preview](deploy-pr-preview.yaml) | "Build pull request preview" completed, manual | Publishes the preview of a pull request | yes (`pr/<number>/`) |
+| [Pull request preview progress](pr-preview-progress.yaml) | "Build pull request preview" requested | Shows the build of each push live in the preview comment | no |
 | [Pull request closed](pr-closed.yaml) | pull request closed or merged | Only signals the closed pull request to "Remove pull request preview" | no |
 | [Remove pull request preview](cleanup-pr-preview.yaml) | "Pull request closed" completed, daily, manual, `/preview delete` | Deletes the preview of a pull request, or of all closed pull requests | yes (`pr/`) |
 | [Update product statistics](update-product-stats.yaml) | daily, manual | Refreshes the numbers on the product pages without a build | yes (`generated/`) |
@@ -71,6 +72,7 @@ that writes runs from `main` and only handles the build's output.
 |---|---|---|---|
 | `verify-build.yaml` (Build pull request preview) | push to a pull request to `main` that changes the website, or started by `/preview` for a pull request to another branch | runs it, without write access, and without the npm cache when started by `/preview` | builds the pruned preview, uploads the artifacts `pr-preview` and `pr-number` (kept 90 days) |
 | `deploy-pr-preview.yaml` | build succeeded, or started by `/preview` | no | downloads the artifact and publishes it to `gh-pages` under `pr/<number>/`, updates the comments |
+| `pr-preview-progress.yaml` | build of a push started | no | writes the preview comment as soon as the build starts and updates it with the step the build is at; on success it shows "publishing" until the deploy writes the link, on failure the build log; pull requests that do not change the website get no comment |
 | `pr-preview-command.yaml` | a committer's comment starting with `/preview` | no | starts the deploy with `pr_number` and `replace`, or the build when the current commit has none (pull requests to another branch than `main`), or with `/preview rebuild` re-runs an expired build, or with `/preview full` starts a full build, or with `/preview delete` starts "Remove pull request preview" for this pull request; reacts 🚀 or 😕 |
 | `pr-closed.yaml` (Pull request closed) | pull request closed or merged | does not check it out | only signals the closed pull request; its run name carries the number |
 | `cleanup-pr-preview.yaml` | "Pull request closed" completed (`workflow_run`), daily, by hand | no | removes previews of closed pull requests and deletes their builds; the number from the run name is only used once the pull request is confirmed closed |
