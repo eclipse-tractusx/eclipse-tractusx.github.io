@@ -209,7 +209,7 @@ export const meetings = [
     id: 'starter-kit-open-meeting',
     title: 'Eclipse Tractus-X Starter Kit Open Meeting',
     icon: 'rocket_launch',
-    category: MEETING_CATEGORIES.GENERAL,
+    category: MEETING_CATEGORIES.PRODUCT,
     description: 'Open meeting for the Eclipse Tractus-X Starter Kit, a configuration wizard that generates a ready-to-use Docker Compose setup and documentation to get Tractus-X components running locally. We share the current status, discuss supported components and use cases, collect feedback from new adopters and coordinate contributions. Everyone is welcome!',
     contact: CONTACTS.STEPHAN_BAUER,
     sessionLink: 'https://teams.microsoft.com/meet/3178917802386527?p=WP5I65IKr41O0rdzYb',
