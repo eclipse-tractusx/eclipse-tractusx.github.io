@@ -301,7 +301,8 @@ function commentState(body) {
   const marked = String(body || '').match(/<!-- pr-preview-state: ([a-z-]+) -->/)?.[1];
   if (marked === 'building') {
     const previous = String(body).match(PREVIOUS_STATE_MARKER)?.[1];
-    return previous && previous !== 'none' ? previous : 'unknown';
+    // 'none': there was no preview comment before this build.
+    return previous === 'none' ? null : previous || 'unknown';
   }
   if (marked) {
     return marked;
