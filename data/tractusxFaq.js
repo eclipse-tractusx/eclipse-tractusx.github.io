@@ -284,6 +284,74 @@ export const faqCategories = [
     ],
   },
   {
+    id: 'tractus-x-accelerator',
+    title: 'Tractus-X Accelerator',
+    description: 'What the Tractus-X Accelerator does, who funds it and how to take part.',
+    questions: [
+      {
+        id: 'what-is-the-accelerator',
+        question: 'What is the Tractus-X Accelerator?',
+        answer: [
+          'The Tractus-X Accelerator helps the Eclipse Tractus-X community grow. It works on financing models, clearer documentation and processes, a larger worldwide community and on opening Tractus-X to dataspace initiatives beyond Catena-X. It runs from 2026 to 2029.',
+          'Read more on the [Tractus-X Accelerator](/accelerator) page.',
+        ],
+      },
+      {
+        id: 'accelerator-same-as-tractus-x',
+        question: 'Is the Accelerator the same as the Eclipse Tractus-X project?',
+        answer: [
+          'No. [Eclipse Tractus-X](/AboutUs/faq#what-is-eclipse-tractus-x) is the open-source project of the Eclipse Foundation, where the community develops the software and the KITs. The Tractus-X Accelerator supports that community from 2026 to 2029.',
+        ],
+      },
+      {
+        id: 'accelerator-replace-tractus-x',
+        question: 'Will the Accelerator replace Eclipse Tractus-X or be developed in parallel?',
+        answer: [
+          'No. The Accelerator works in the community, for the community. It supports the current developers, companies adopting Tractus-X, new dataspaces starting their journey and anyone else willing to collaborate, so that everyone builds on the same Eclipse Tractus-X.',
+        ],
+      },
+      {
+        id: 'accelerator-builds-software',
+        question: 'Does the Accelerator develop the Tractus-X software?',
+        answer: [
+          'No. The software stays with the open-source projects, their contributors and committers. The Accelerator sets the strategy, coordinates improvements across projects and organizes events.',
+          'To work on the software yourself, start with the [contribution guide](/docs/oss/how-to-contribute).',
+        ],
+      },
+      {
+        id: 'accelerator-funding',
+        question: 'Who funds the Accelerator?',
+        answer: [
+          'The German Federal Ministry for Economic Affairs and Energy (BMWE) supports the Accelerator with €7.5 million. The partners are the International Data Spaces Association, Catena-X, Fraunhofer ISST and ARENA2036.',
+          'See [partners and funding](/accelerator#partners).',
+        ],
+      },
+      {
+        id: 'accelerator-who-for',
+        question: 'Who is the Accelerator for?',
+        answer: [
+          'For anyone willing to collaborate on Eclipse Tractus-X: developers at any stage, companies and institutions that use or adopt Tractus-X, and dataspace initiatives, including those beyond Catena-X, that want to shape it with the community.',
+        ],
+      },
+      {
+        id: 'accelerator-take-part',
+        question: 'How can I take part?',
+        answer: [
+          'You don\'t need an invitation. Join the Community Office Hour every Friday from 10:05 to 11:00 (Europe/Berlin), follow the [getting started guide](/docs/getting-started) and pick a first issue.',
+          'The [open meetings](/community/open-meetings) page lists the Office Hour and all other community meetings.',
+        ],
+      },
+      {
+        id: 'accelerator-events',
+        question: 'Which events does the Accelerator organize?',
+        answer: [
+          'Hackathons and thinkathons are international events held around the world: hackathons are hands-on working days on the software, thinkathons are focused sessions on strategy, architecture and open questions. The Community Days are the two-day flagship event of the community.',
+          'Upcoming events are listed on the [open meetings](/community/open-meetings) page and announced on the [TX News blog](/blog).',
+        ],
+      },
+    ],
+  },
+  {
     id: 'security',
     title: 'Security',
     description: 'How we keep the software and its supply chain secure, and how to report a vulnerability.',
