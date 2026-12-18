@@ -32,7 +32,8 @@
  *   kind: 'operating-service' | 'participant-component' | 'application' | 'library' | 'tooling' | 'demonstrator' | 'documentation'
  *         or a list of them, the first one first (what the product is; see productKinds),
  *   maturity: 'productive' | 'mature' | 'incubating' | 'phase-out' (see maturityLevels; left out for
- *           deprecated products). Whether a product is active or stale is not set here: the pages
+ *           deprecated products). A kind can rule out levels (excludedMaturity in productKinds):
+ *           a demonstrator or stub is never productive; the build fails otherwise. Whether a product is active or stale is not set here: the pages
  *           work it out from the last commit on GitHub (see src/components/2.0/Products/productMeta.js),
  *   repositories: { name: string, url: string }[],
  *   contacts: { name: string, role: string, github: string }[],
@@ -193,6 +194,8 @@ const productKinds = [
     label: 'Demonstrator / stub',
     plural: 'Demonstrators and stubs',
     description: 'Shows or simulates a function for development and tests. Not for production.',
+    // Not meant for production, so never "productive" (checked below, when the data loads).
+    excludedMaturity: ['productive'],
   },
   {
     id: 'documentation',
@@ -799,7 +802,7 @@ const products = [
     category: 'qa-testing-tools',
     relevance: ['catena-x-demo'],
     kind: 'demonstrator',
-    maturity: 'productive',
+    maturity: 'mature',
     documentation: 'https://github.com/eclipse-tractusx/ssi-dim-wallet-stub/tree/main/docs',
     repositories: [
       { name: 'ssi-dim-wallet-stub', url: 'https://github.com/eclipse-tractusx/ssi-dim-wallet-stub' },
@@ -921,6 +924,20 @@ const products = [
     details: 'The Eclipse Tractus-X website is the central entry point to the project. It publishes the KITs, the Eclipse Tractus-X Release Guidelines (TRGs), tutorials and community information.',
   },
 ];
+
+// A product's main kind can rule out maturity levels: a demonstrator or stub only shows or
+// simulates a function and is not meant for production, so it is never "productive". The
+// data is loaded by every build, so a wrong entry fails the build (and the pull request
+// check) with this message instead of showing a misleading badge.
+products.forEach((product) => {
+  const kind = productKinds.find((k) => k.id === [].concat(product.kind || [])[0]);
+  if (product.maturity && kind?.excludedMaturity?.includes(product.maturity)) {
+    throw new Error(
+      `data/productsData.js: product "${product.id}" is a ${kind.label.toLowerCase()} and cannot be "${product.maturity}". ` +
+      `Use one of: ${maturityLevels.map((l) => l.id).filter((id) => !kind.excludedMaturity.includes(id)).join(', ')}.`,
+    );
+  }
+});
 
 /**
  * Get all products
