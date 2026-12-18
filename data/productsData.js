@@ -31,9 +31,10 @@
  *   relevance: string[] (tags for color coding),
  *   kind: 'operating-service' | 'participant-component' | 'application' | 'library' | 'tooling' | 'demonstrator' | 'documentation'
  *         or a list of them, the first one first (what the product is; see productKinds),
- *   maturity: 'productive' | 'mature' | 'incubating' | 'phase-out' (see maturityLevels; left out for
- *           deprecated products). A kind can rule out levels (excludedMaturity in productKinds):
- *           a demonstrator or stub is never productive; the build fails otherwise. Whether a product is active or stale is not set here: the pages
+ *   maturity: 'productive' | 'established' | 'mature' | 'incubating' | 'phase-out' (see maturityLevels;
+ *           left out for deprecated products). A demonstrator or stub is never productive: its top
+ *           level is 'established', which only it can use (excludedMaturity in productKinds,
+ *           onlyForKinds in maturityLevels). The build fails otherwise. Whether a product is active or stale is not set here: the pages
  *           work it out from the last commit on GitHub (see src/components/2.0/Products/productMeta.js),
  *   repositories: { name: string, url: string }[],
  *   contacts: { name: string, role: string, github: string }[],
@@ -194,7 +195,8 @@ const productKinds = [
     label: 'Demonstrator / stub',
     plural: 'Demonstrators and stubs',
     description: 'Shows or simulates a function for development and tests. Not for production.',
-    // Not meant for production, so never "productive" (checked below, when the data loads).
+    // Not meant for production, so never "productive"; "established" is its top level instead
+    // (checked below, when the data loads).
     excludedMaturity: ['productive'],
   },
   {
@@ -212,6 +214,13 @@ const maturityLevels = [
     id: 'productive',
     label: 'Productive',
     description: 'Part of the Eclipse Tractus-X release, runs in productive dataspaces and has an active team of maintainers.',
+  },
+  {
+    // The top level of a demonstrator or stub, which is never productive.
+    id: 'established',
+    label: 'Established',
+    description: 'Widely used to develop and test against, released and maintained with Eclipse Tractus-X. Simulates a function and is not meant for production.',
+    onlyForKinds: ['demonstrator'],
   },
   {
     id: 'mature',
@@ -802,7 +811,7 @@ const products = [
     category: 'qa-testing-tools',
     relevance: ['catena-x-demo'],
     kind: 'demonstrator',
-    maturity: 'mature',
+    maturity: 'established',
     documentation: 'https://github.com/eclipse-tractusx/ssi-dim-wallet-stub/tree/main/docs',
     repositories: [
       { name: 'ssi-dim-wallet-stub', url: 'https://github.com/eclipse-tractusx/ssi-dim-wallet-stub' },
@@ -925,16 +934,26 @@ const products = [
   },
 ];
 
-// A product's main kind can rule out maturity levels: a demonstrator or stub only shows or
-// simulates a function and is not meant for production, so it is never "productive". The
-// data is loaded by every build, so a wrong entry fails the build (and the pull request
-// check) with this message instead of showing a misleading badge.
+// A product's main kind decides which maturity levels it can have: a demonstrator or stub
+// only shows or simulates a function and is not meant for production, so it is never
+// "productive", and "established" (its top level) is only for it. The data is loaded by every
+// build, so a wrong entry fails the build (and the pull request check) with this message
+// instead of showing a misleading badge.
+const allowedMaturity = (kindId) => {
+  const kind = productKinds.find((k) => k.id === kindId);
+  return maturityLevels
+    .filter((level) => !kind?.excludedMaturity?.includes(level.id))
+    .filter((level) => !level.onlyForKinds || level.onlyForKinds.includes(kindId))
+    .map((level) => level.id);
+};
 products.forEach((product) => {
-  const kind = productKinds.find((k) => k.id === [].concat(product.kind || [])[0]);
-  if (product.maturity && kind?.excludedMaturity?.includes(product.maturity)) {
+  const kindId = [].concat(product.kind || [])[0];
+  const allowed = allowedMaturity(kindId);
+  if (product.maturity && !allowed.includes(product.maturity)) {
+    const kind = productKinds.find((k) => k.id === kindId);
     throw new Error(
-      `data/productsData.js: product "${product.id}" is a ${kind.label.toLowerCase()} and cannot be "${product.maturity}". ` +
-      `Use one of: ${maturityLevels.map((l) => l.id).filter((id) => !kind.excludedMaturity.includes(id)).join(', ')}.`,
+      `data/productsData.js: product "${product.id}" is a ${kind ? kind.label.toLowerCase() : kindId} and cannot be "${product.maturity}". ` +
+      `Use one of: ${allowed.join(', ')}.`,
     );
   }
 });
