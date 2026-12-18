@@ -233,7 +233,8 @@ jobs:
       # The checkout is the merge commit of the pull request into its base
       # branch. Its first parent is the base branch, so the second commit is
       # enough to find out what the pull request changes.
-      - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
+      - name: Check out the pull request
+        uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/pull/{0}/merge', inputs.pr_number) || '' }}
           fetch-depth: 2
@@ -243,7 +244,8 @@ jobs:
       # from the checkout above: a dispatched build checks out a pull request
       # whose base branch may predate them (a stacked pull request). For a
       # pull_request event both are the same merge commit.
-      - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
+      - name: Check out the preview tools
+        uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
         with:
           ref: ${{ github.sha }}
           path: .preview-tools
@@ -261,7 +263,8 @@ jobs:
 
       # A manual run belongs to main, so its cache would be shared with main.
       # It builds code from a pull request and therefore uses no cache.
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
           cache: ${{ github.event_name == 'pull_request' && 'npm' || '' }}
