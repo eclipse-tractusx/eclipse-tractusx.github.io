@@ -329,10 +329,11 @@ export const meetings = [
     ],
     recurrence: {
       frequency: 'weekly',
-      interval: 1,
+      interval: 4,
       daysOfWeek: ['monday'],
       startTime: '11:00',
       endTime: '11:30',
+      validFrom: '2027-01-11',
     },
   },
   {

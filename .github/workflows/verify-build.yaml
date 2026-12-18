@@ -306,6 +306,7 @@ jobs:
       - name: Keep only the changed pages
         run: |
           set -euo pipefail
+          node --test .preview-tools/utils/prune-preview.test.js
           git diff --name-only HEAD^1 HEAD > "${RUNNER_TEMP}/changed-files.txt"
           echo "Files changed by the pull request: $(wc -l < "${RUNNER_TEMP}/changed-files.txt")"
           node .preview-tools/utils/prune-preview.js --changed-files "${RUNNER_TEMP}/changed-files.txt" --scope "${PREVIEW_SCOPE}"
