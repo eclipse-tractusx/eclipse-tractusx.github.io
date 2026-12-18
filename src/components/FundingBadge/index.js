@@ -22,6 +22,10 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 import styles from './styles.module.scss';
 
 /**
+ * Registry of funding / "supported by" logos. Add a new entry here to make a
+ * logo available to blog posts (`funding` front matter) and KIT pages
+ * (`funding` in data/kitsData.js or in a doc's front matter).
+ *
  * Public funding a project or event received. The official logo carries its
  * own German wording ("Gefördert durch … aufgrund eines Beschlusses des
  * Deutschen Bundestages"), so the caption next to it gives the English summary.
@@ -31,7 +35,24 @@ export const FUNDERS = {
     logo: '/img/funding/bmwe-gefoerdert.png',
     alt: 'Gefördert durch: Bundesministerium für Wirtschaft und Energie, aufgrund eines Beschlusses des Deutschen Bundestages',
     label: 'Supported by the German Federal Ministry for Economic Affairs and Energy (BMWE)',
-    amount: '€10 million',
+    amount: '€7.5 million',
+  },
+  // Official EU emblem with the funding statement, required for measures
+  // financed through the German Recovery and Resilience Plan (DARP), e.g.
+  // Factory-X (grant 13MX001C), see Art. 34(2) RRF Regulation.
+  'eu-nextgenerationeu': {
+    logo: '/img/funding/eu-nextgenerationeu-en.png',
+    alt: 'Funded by the European Union – NextGenerationEU',
+    label: 'Funded by the European Union – NextGenerationEU',
+    logoWidth: 110,
+  },
+  // Official combined logo: EU NextGenerationEU emblem and BMWE. It keeps the
+  // EU emblem at least as prominent as the BMWE logo, as the EU rules require.
+  'eu-nextgenerationeu-bmwe': {
+    logo: '/img/funding/eu-nextgenerationeu-bmwe-en.png',
+    alt: 'Funded by the European Union – NextGenerationEU. Supported by: Federal Ministry for Economic Affairs and Energy on the basis of a decision by the German Bundestag',
+    label: 'Funded by the European Union – NextGenerationEU and supported by the German Federal Ministry for Economic Affairs and Energy (BMWE)',
+    logoWidth: 220,
   },
 };
 
@@ -41,11 +62,12 @@ export const FUNDERS = {
  * trigger: hovering, focusing or clicking it reveals the funding amount.
  *
  * @param {string} funder - Key of FUNDERS (default: 'bmwe')
+ * @param {string} label - Optional caption replacing the funder's default one
  * @param {boolean} compact - Smaller variant for event cards
  * @param {boolean} showAmount - Reveal the funding amount on hover, focus or click (default: true)
  * @param {string} className - Extra class, e.g. to adjust the spacing
  */
-export default function FundingBadge({ funder = 'bmwe', compact = false, showAmount = true, className = '' }) {
+export default function FundingBadge({ funder = 'bmwe', label, compact = false, showAmount = true, className = '' }) {
   const config = FUNDERS[funder];
   const logo = useBaseUrl(config?.logo);
   const [open, setOpen] = useState(false);
@@ -80,9 +102,14 @@ export default function FundingBadge({ funder = 'bmwe', compact = false, showAmo
   const content = (
     <>
       <span className={styles.logoPlate}>
-        <img src={logo} alt={config.alt} className={styles.logo} />
+        <img
+          src={logo}
+          alt={config.alt}
+          className={styles.logo}
+          style={config.logoWidth && !compact ? { width: config.logoWidth } : undefined}
+        />
       </span>
-      <span className={styles.label}>{config.label}</span>
+      <span className={styles.label}>{label || config.label}</span>
     </>
   );
 

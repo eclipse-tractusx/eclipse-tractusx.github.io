@@ -1,0 +1,49 @@
+#********************************************************************************
+# Copyright (c) 2026 Contributors to the Eclipse Foundation
+#
+# See the NOTICE file(s) distributed with this work for additional
+# information regarding copyright ownership.
+#
+# This program and the accompanying materials are made available under the
+# terms of the Apache License, Version 2.0 which is available at
+# https://www.apache.org/licenses/LICENSE-2.0.
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
+# WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
+# License for the specific language governing permissions and limitations
+# under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+#*******************************************************************************/
+
+name: Pull request closed
+
+# Only signals that a pull request was closed or merged: its completion starts
+# "Remove pull request preview" (workflow_run), which runs with write access in
+# the context of the base repository, also for pull requests from a fork.
+#
+# GitHub restricts pull_request_target on public repositories by default, so the
+# removal can no longer be started by that event directly.
+#
+# The run name carries the pull request number, because workflow_run does not
+# list pull requests from a fork. The removal only trusts it after checking
+# that this pull request is really closed.
+run-name: Pull request closed (${{ github.event.pull_request.number }})
+
+on:
+  pull_request:
+    types:
+      - closed
+
+permissions: {}
+
+jobs:
+  closed:
+    name: Signal closed pull request
+    runs-on: ubuntu-latest
+    steps:
+      - name: Signal closed pull request
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: echo "Pull request ${PR_NUMBER} was closed; Remove pull request preview starts next."
