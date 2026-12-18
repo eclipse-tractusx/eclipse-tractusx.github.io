@@ -33,7 +33,7 @@ import Typography from '@mui/material/Typography';
 import InputAdornment from '@mui/material/InputAdornment';
 import TextField from '@mui/material/TextField';
 import IconButton from '@mui/material/IconButton';
-import { meetings, MEETING_CATEGORIES, MEETING_PRIORITIES } from '@site/data/meetings';
+import { meetings as allMeetings, MEETING_CATEGORIES, MEETING_PRIORITIES } from '@site/data/meetings';
 import {
   generateCalendarEvents,
   getScheduleDescription,
@@ -41,11 +41,16 @@ import {
   formatTimeRange,
   getTimezoneAbbreviation,
   getWeekOfMonthLabel,
+  isMeetingExpired,
 } from '@site/src/utils/meetingUtils';
 import { detectTimezone, foldICSLine, VTIMEZONE_EUROPE_BERLIN } from '@site/src/utils/calendarUtils';
 import { addDays, format, startOfDay, endOfDay, addMonths, startOfMonth, endOfMonth, isSameDay, differenceInDays, differenceInHours, differenceInMinutes, isAfter, isBefore, startOfWeek, getDay } from 'date-fns';
 import { formatInTimeZone, toZonedTime, fromZonedTime } from 'date-fns-tz';
 import styles from './MeetingsHub.module.css';
+
+// Events and meetings that ended more than a day ago are not shown anywhere
+// on the page (tabs, agenda, calendar, links to a meeting).
+const meetings = allMeetings.filter(m => !isMeetingExpired(m));
 
 // ──────────────────────────── Constants ────────────────────────────
 
