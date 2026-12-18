@@ -415,6 +415,23 @@ function collectChunkNames(value, names = new Set()) {
   return names;
 }
 
+function retainAncestorChunks(routesChunkNames, keptRoutes, keptChunkNames) {
+  const ancestors = new Set();
+  for (const route of keptRoutes) {
+    let ancestor = route;
+    while (ancestor) {
+      ancestors.add(ancestor);
+      ancestor = ancestor.slice(0, ancestor.lastIndexOf('/'));
+    }
+  }
+  for (const [key, chunks] of Object.entries(routesChunkNames)) {
+    const route = trimSlash(key.replace(/-[0-9a-f]{3}$/, ''));
+    if (ancestors.has(route)) {
+      collectChunkNames(chunks, keptChunkNames);
+    }
+  }
+}
+
 function chunkFiles(chunkNames, manifest) {
   const files = new Set();
   for (const name of chunkNames) {
@@ -607,6 +624,7 @@ function main() {
   const keptChunkNames = new Set();
   const prunedChunkNames = new Set();
   const prunedRoutes = new Set();
+  const keptRoutes = new Set();
   const affectedPages = new Set();
 
   for (const [key, chunks] of Object.entries(routesChunkNames)) {
@@ -634,10 +652,15 @@ function main() {
       }
     }
     collectChunkNames(chunks, keep ? keptChunkNames : prunedChunkNames);
-    if (!keep) {
+    if (keep) {
+      keptRoutes.add(route);
+    } else {
       prunedRoutes.add(route);
     }
   }
+
+  // Kept pages also load their parent routes' components and context.
+  retainAncestorChunks(routesChunkNames, keptRoutes, keptChunkNames);
 
   // Page chunks that only removed pages use.
   const keptChunks = chunkFiles(keptChunkNames, manifest);
@@ -740,4 +763,5 @@ module.exports = {
   shareUnchangedAssets,
   readImportGraph,
   importersOf,
+  retainAncestorChunks,
 };

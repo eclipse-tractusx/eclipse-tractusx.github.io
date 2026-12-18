@@ -49,7 +49,8 @@
  *           group. Remove it once the product has been part of a release or two),
  *   logo: string (path under /static or URL; square works best, shown on the card and the detail page),
  *   deprecation: { ticket: string, reason: string, alternative?: string } (marks the product as deprecated),
- *   documentation: string (URL of the product documentation),
+ *   documentation: string (URL of the product documentation: its published documentation site,
+ *           otherwise the docs folder of its repository; shown as a button on the card and the detail page),
  *   screenshots: { src: string, alt: string, caption?: string }[],
  *   videos: { title: string, youtube?: string (video id), src?: string (mp4 URL) }[],
  *   downloads: { type: 'helm' | 'container' | 'package' | 'binary', label: string, url: string, command?: string }[],
@@ -350,6 +351,7 @@ const products = [
     kind: 'application',
     maturity: 'productive',
     logo: '/img/products/puris-mark.svg',
+    documentation: 'https://github.com/eclipse-tractusx/puris/tree/main/docs',
     repositories: [
       { name: 'puris', url: 'https://github.com/eclipse-tractusx/puris' },
     ],
@@ -372,6 +374,7 @@ const products = [
     kind: 'application',
     deprecation: deprecation('traceability-foss'),
     logo: '/img/products/trace-x-mark.svg',
+    documentation: 'https://eclipse-tractusx.github.io/traceability-foss/docs/',
     repositories: [
       { name: 'traceability-foss', url: 'https://github.com/eclipse-tractusx/traceability-foss' },
     ],
@@ -397,6 +400,7 @@ const products = [
     relevance: ['dataspace-participants'],
     kind: 'participant-component',
     deprecation: deprecation('knowledge-agents'),
+    documentation: 'https://github.com/eclipse-tractusx/knowledge-agents/tree/main/docs',
     repositories: [
       { name: 'knowledge-agents', url: 'https://github.com/eclipse-tractusx/knowledge-agents' },
       { name: 'knowledge-agents-edc', url: 'https://github.com/eclipse-tractusx/knowledge-agents-edc' },
@@ -418,6 +422,7 @@ const products = [
     kind: 'participant-component',
     maturity: 'productive',
     meetings: ['edc-contributor-weekly'],
+    documentation: 'https://eclipse-tractusx.github.io/tractusx-edc/',
     repositories: [
       { name: 'tractusx-edc', url: 'https://github.com/eclipse-tractusx/tractusx-edc' },
       { name: 'tractusx-edc-dashboard', url: 'https://github.com/eclipse-tractusx/tractusx-edc-dashboard' },
@@ -446,6 +451,7 @@ const products = [
     kind: 'operating-service',
     maturity: 'mature',
     meetings: ['identity-hub-weekly'],
+    documentation: 'https://github.com/eclipse-tractusx/tractusx-identityhub/tree/main/docs',
     repositories: [
       { name: 'tractusx-identityhub', url: 'https://github.com/eclipse-tractusx/tractusx-identityhub' },
     ],
@@ -471,6 +477,7 @@ const products = [
     kind: 'participant-component',
     maturity: 'mature',
     meetings: ['identity-hub-weekly'],
+    documentation: 'https://github.com/eclipse-tractusx/tractusx-identityhub/tree/main/docs',
     repositories: [
       { name: 'tractusx-identityhub', url: 'https://github.com/eclipse-tractusx/tractusx-identityhub' },
     ],
@@ -514,6 +521,7 @@ const products = [
     relevance: ['catena-x-operative'],
     kind: 'participant-component',
     maturity: 'productive',
+    documentation: 'https://github.com/eclipse-tractusx/sldt-digital-twin-registry/tree/main/docs',
     repositories: [
       { name: 'sldt-digital-twin-registry', url: 'https://github.com/eclipse-tractusx/sldt-digital-twin-registry' },
     ],
@@ -537,6 +545,7 @@ const products = [
     kind: 'operating-service',
     maturity: 'phase-out',
     meetings: ['dataspace-management-stack-open-meeting'],
+    documentation: 'https://github.com/eclipse-tractusx/portal-assets/tree/main/docs',
     repositories: [
       { name: 'portal', url: 'https://github.com/eclipse-tractusx/portal' },
       { name: 'portal-frontend', url: 'https://github.com/eclipse-tractusx/portal-frontend' },
@@ -568,6 +577,7 @@ const products = [
     kind: 'operating-service',
     maturity: 'productive',
     meetings: ['bpdm-open-meeting'],
+    documentation: 'https://github.com/eclipse-tractusx/bpdm/tree/main/docs',
     repositories: [
       { name: 'bpdm', url: 'https://github.com/eclipse-tractusx/bpdm' },
     ],
@@ -588,6 +598,7 @@ const products = [
     relevance: ['catena-x-operative'],
     kind: 'operating-service',
     maturity: 'productive',
+    documentation: 'https://github.com/eclipse-tractusx/bpn-did-resolution-service/tree/main/docs',
     repositories: [
       { name: 'bpn-did-resolution-service', url: 'https://github.com/eclipse-tractusx/bpn-did-resolution-service' },
     ],
@@ -612,6 +623,7 @@ const products = [
     relevance: ['catena-x-operative'],
     kind: 'operating-service',
     maturity: 'productive',
+    documentation: 'https://github.com/eclipse-tractusx/sldt-bpn-discovery/tree/main/docs',
     repositories: [
       { name: 'sldt-bpn-discovery', url: 'https://github.com/eclipse-tractusx/sldt-bpn-discovery' },
     ],
@@ -631,6 +643,7 @@ const products = [
     relevance: ['catena-x-operative'],
     kind: 'operating-service',
     deprecation: deprecation('sldt-discovery-finder'),
+    documentation: 'https://github.com/eclipse-tractusx/sldt-discovery-finder/tree/main/docs',
     repositories: [
       { name: 'sldt-discovery-finder', url: 'https://github.com/eclipse-tractusx/sldt-discovery-finder' },
     ],
@@ -673,6 +686,7 @@ const products = [
     maturity: 'mature',
     meetings: ['industry-core-hub-weekly'],
     logo: '/img/products/industry-core-hub.png',
+    documentation: 'https://github.com/eclipse-tractusx/industry-core-hub/tree/main/docs',
     repositories: [
       { name: 'industry-core-hub', url: 'https://github.com/eclipse-tractusx/industry-core-hub' },
     ],
@@ -694,6 +708,7 @@ const products = [
     relevance: ['catena-x-demo'],
     kind: 'application',
     deprecation: deprecation('managed-simple-data-exchanger-backend'),
+    documentation: 'https://github.com/eclipse-tractusx/managed-simple-data-exchanger-backend/tree/main/docs',
     repositories: [
       { name: 'managed-simple-data-exchanger-backend', url: 'https://github.com/eclipse-tractusx/managed-simple-data-exchanger-backend' },
       { name: 'managed-simple-data-exchanger-frontend', url: 'https://github.com/eclipse-tractusx/managed-simple-data-exchanger-frontend' },
@@ -715,6 +730,7 @@ const products = [
     kind: 'participant-component',
     maturity: 'productive',
     logo: '/img/products/irs.png',
+    documentation: 'https://eclipse-tractusx.github.io/item-relationship-service/docs/',
     repositories: [
       { name: 'item-relationship-service', url: 'https://github.com/eclipse-tractusx/item-relationship-service' },
     ],
@@ -735,6 +751,7 @@ const products = [
     relevance: ['catena-x-operative'],
     kind: 'operating-service',
     deprecation: deprecation('sldt-semantic-hub'),
+    documentation: 'https://github.com/eclipse-tractusx/sldt-semantic-hub/tree/main/docs',
     repositories: [
       { name: 'sldt-semantic-hub', url: 'https://github.com/eclipse-tractusx/sldt-semantic-hub' },
     ],
@@ -757,6 +774,7 @@ const products = [
     kind: 'tooling',
     maturity: 'productive',
     meetings: ['umbrella-helm-chart-sync'],
+    documentation: 'https://github.com/eclipse-tractusx/tractus-x-umbrella/tree/main/docs',
     repositories: [
       { name: 'tractus-x-umbrella', url: 'https://github.com/eclipse-tractusx/tractus-x-umbrella' },
     ],
@@ -781,6 +799,7 @@ const products = [
     relevance: ['catena-x-demo'],
     kind: 'demonstrator',
     maturity: 'productive',
+    documentation: 'https://github.com/eclipse-tractusx/ssi-dim-wallet-stub/tree/main/docs',
     repositories: [
       { name: 'ssi-dim-wallet-stub', url: 'https://github.com/eclipse-tractusx/ssi-dim-wallet-stub' },
     ],
@@ -804,6 +823,7 @@ const products = [
     kind: 'library',
     maturity: 'productive',
     meetings: ['industry-core-hub-weekly'],
+    documentation: 'https://eclipse-tractusx.github.io/tractusx-sdk/',
     repositories: [
       { name: 'tractusx-sdk', url: 'https://github.com/eclipse-tractusx/tractusx-sdk' },
     ],
@@ -827,6 +847,7 @@ const products = [
     meetings: ['industry-core-hub-weekly'],
     isNew: true,
     logo: '/img/products/testlab.png',
+    documentation: 'https://eclipse-tractusx.github.io/tractusx-testlab/',
     repositories: [
       { name: 'tractusx-testlab', url: 'https://github.com/eclipse-tractusx/tractusx-testlab' },
     ],
@@ -849,6 +870,7 @@ const products = [
     maturity: 'incubating',
     meetings: ['umbrella-helm-chart-sync'],
     isNew: true,
+    documentation: 'https://github.com/eclipse-tractusx/tractus-x-umbrella-iac/tree/main/docs',
     repositories: [
       { name: 'tractus-x-umbrella-iac', url: 'https://github.com/eclipse-tractusx/tractus-x-umbrella-iac' },
     ],
