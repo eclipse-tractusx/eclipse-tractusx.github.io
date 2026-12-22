@@ -17,14 +17,14 @@
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from '@docusaurus/Link';
 import clsx from 'clsx';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForwardRounded';
 import SmartToyIcon from '@mui/icons-material/SmartToyOutlined';
 import FavoriteIcon from '@mui/icons-material/FavoriteRounded';
 import MenuBookIcon from '@mui/icons-material/MenuBookOutlined';
-import { getProductsByCategory } from '@site/data/productsData';
+import { getProductsByCategory as getAllProductsByCategory } from '@site/data/productsData';
 import { CATEGORY_ICONS, getCategory, getDetailUrl, isDeprecated } from './productMeta';
 import styles from './architecture.module.scss';
 
@@ -81,6 +81,13 @@ function BlockHead({ id, title, tagline }) {
  * marks the products of the selected adopter profile.
  */
 export default function ArchitectureView({ highlight = null }) {
+  // Deprecated products are hidden until asked for: the view shows what to build on.
+  const [showDeprecated, setShowDeprecated] = useState(false);
+  const deprecatedCount = ['use-cases', 'qa-testing-tools', 'industry-core-foundation', 'dataspace-foundation']
+    .flatMap((id) => getAllProductsByCategory(id))
+    .filter(isDeprecated).length;
+  const getProductsByCategory = (id) =>
+    getAllProductsByCategory(id).filter((product) => showDeprecated || !isDeprecated(product));
   return (
     <div className={styles.wrap}>
       <div className={styles.ecosystem}>
@@ -162,7 +169,21 @@ export default function ArchitectureView({ highlight = null }) {
         <span className={styles.chipNew}>New</span> recently added
         <SmartToyIcon className={styles.legendIcon} /> has an AI agent
         <span className={styles.legendMuted}>dashed</span> incubating or phase-out
-        <span className={clsx(styles.legendMuted, styles.legendDeprecated)}>struck</span> deprecated
+        {showDeprecated && (
+          <>
+            <span className={clsx(styles.legendMuted, styles.legendDeprecated)}>struck</span> deprecated
+          </>
+        )}
+        {deprecatedCount > 0 && (
+          <button
+            type="button"
+            className={styles.legendToggle}
+            aria-pressed={showDeprecated}
+            onClick={() => setShowDeprecated(!showDeprecated)}
+          >
+            {showDeprecated ? 'Hide deprecated' : `Show ${deprecatedCount} deprecated`}
+          </button>
+        )}
       </p>
     </div>
   );

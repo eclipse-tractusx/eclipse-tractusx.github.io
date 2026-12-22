@@ -47,7 +47,8 @@ import styles from './styles.module.scss';
 
 const MAX_AVATARS = 3;
 
-const MATURITY_STEPS = { incubating: 1, mature: 2, productive: 3 };
+// established is the top level of demonstrators and stubs, which are never productive.
+const MATURITY_STEPS = { incubating: 1, mature: 2, established: 3, productive: 3 };
 
 /** Maturity as a small three-step meter (phase-out: a falling arrow). */
 export function MaturityMeter({ maturity, className }) {
