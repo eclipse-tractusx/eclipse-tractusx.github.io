@@ -476,6 +476,8 @@ const config = {
               {
                 to: '/ai',
                 label: 'Overview',
+                // Only the overview itself: without this, every /ai/... page also marks it active.
+                activeBaseRegex: '^/ai/?$',
               },
               {
                 to: '/ai/agents',
