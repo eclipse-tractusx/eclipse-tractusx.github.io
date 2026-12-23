@@ -88,7 +88,7 @@ export const KitMaturityCard = ({ kit }) => (
           alignItems: 'center',
           justifyContent: 'center'
         }}>
-          {kit.logo && <kit.logo style={{ width: '24px', height: '24px', color: 'white' }} />}
+          {kit.logo && <img src={kit.logo} alt="" style={{ width: '24px', height: '24px' }} />}
         </div>
         <div style={{ flex: 1 }}>
           <h4 style={{ margin: 0, fontSize: '16px', fontWeight: '600' }}>{kit.name}</h4>

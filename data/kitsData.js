@@ -32,7 +32,7 @@ For each KIT the information model is the following:
     {
       id: '<unique-kit-id>',
       name: '<KIT NAME IN UPPERCASE>',
-      logo: <kit logo class>,
+      logo: <imported kit logo SVG>,  // served as a file URL, render it with <img src={kit.logo} />
       logoLicencse: {
         type: '<license-type>',  // e.g., 'CC-BY-4.0', 'Apache-2.0', 'CC0 1.0 Universal', 'MIT'
         authors: '<semicolon-separated-list-of-authors>',  // e.g., '2026 Eclipse Tractus-X Contributors; 2024,2025 Company Name'
